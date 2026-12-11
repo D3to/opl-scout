@@ -1467,11 +1467,19 @@ async function loadTeam(id, silent=false){
   renderTeam(team, meta_t);
 }
 
+// Alte Seasons (vor Ascendant) liefern die alte Stufen-ID (z. B. Immortal 3 = 23 = heute Ascendant 3): Stufe aus dem Namen ableiten
+const TIER_BY_NAME = Object.fromEntries(TIERS.map((n, i) => [n.toLowerCase(), i]).filter(([n]) => n));
+function fixTier(r){
+  const t = r?.name ? TIER_BY_NAME[r.name.toLowerCase()] : null;
+  if(t != null) r.tier = t;
+  return r;
+}
 function statsFor(team, m){
   const k = m.riot_id.toLowerCase();
   const pub = team.stats[k], loc = store.get("local:" + k);
-  if(loc && (!pub || (loc.updated || 0) > (pub.updated || 0))) return {...loc, _local: true};
-  return pub;
+  const p = loc && (!pub || (loc.updated || 0) > (pub.updated || 0)) ? {...loc, _local: true} : pub;
+  if(p){ fixTier(p.current); fixTier(p.peak); }
+  return p;
 }
 
 let wcIncl = store.get("wcIncl") === true;   // Teamseite: Wildcardturnier in die Stats einrechnen (Standard aus)

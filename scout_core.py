@@ -311,6 +311,19 @@ def q(s):
     return urllib.parse.quote(s, safe="")
 
 
+TIER_NAMES = ["Unrated", "", "", "Iron 1", "Iron 2", "Iron 3", "Bronze 1", "Bronze 2", "Bronze 3",
+              "Silver 1", "Silver 2", "Silver 3", "Gold 1", "Gold 2", "Gold 3", "Platinum 1", "Platinum 2",
+              "Platinum 3", "Diamond 1", "Diamond 2", "Diamond 3", "Ascendant 1", "Ascendant 2", "Ascendant 3",
+              "Immortal 1", "Immortal 2", "Immortal 3", "Radiant"]
+TIER_BY_NAME = {n.lower(): i for i, n in enumerate(TIER_NAMES) if n}
+
+
+def tier_id(tier):
+    """Stufe aus dem Namen: alte Seasons (vor Ascendant) liefern die alte ID (Immortal 3 = 23 = heute Ascendant 3)."""
+    tier = tier or {}
+    return TIER_BY_NAME.get((tier.get("name") or "").lower(), tier.get("id"))
+
+
 def player_stats(riot_id, region, refresh=False):
     if "#" not in riot_id:
         return {"error": "Keine gültige Riot-ID"}
@@ -329,14 +342,14 @@ def player_stats(riot_id, region, refresh=False):
         cur = mmr.get("current") or {}
         peak = mmr.get("peak") or {}
         out["current"] = {
-            "tier": (cur.get("tier") or {}).get("id"),
+            "tier": tier_id(cur.get("tier")),
             "name": (cur.get("tier") or {}).get("name"),
             "rr": cur.get("rr"),
             "elo": cur.get("elo"),
             "last_change": cur.get("last_change"),
         }
         out["peak"] = {
-            "tier": (peak.get("tier") or {}).get("id"),
+            "tier": tier_id(peak.get("tier")),
             "name": (peak.get("tier") or {}).get("name"),
             "season": (peak.get("season") or {}).get("short"),
         }
