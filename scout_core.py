@@ -448,7 +448,11 @@ def team_summary(team_id, region, active_names=None, banned=()):
         act = is_active(m, active_names) and m["riot_id"].lower() not in banned
         with_id += act
         st = cache.peek(f"stats:{region}:{m['riot_id'].lower()}")
-        elo = ((st or {}).get("current") or {}).get("elo")
+        cur = (st or {}).get("current") or {}
+        elo = cur.get("elo")
+        tier = TIER_BY_NAME.get((cur.get("name") or "").lower(), cur.get("tier"))
+        if elo and tier and 2 < tier < 27:  # Immortal 3 hat keine RR-Obergrenze: auf das Stufen-Maximum kappen
+            elo = min(elo, (tier - 3) * 100 + 99)
         if st and st.get("updated"):
             updated.append(st["updated"])
         if elo:

@@ -1006,6 +1006,8 @@ const RANK_ICON = t => `img/va/r/${t}.webp`;   // Bilder liegen lokal (build.py 
 const LOGO = u => { const m = /opleague\.pro\/styles\/media\/team\/(\d+)\//.exec(u || ""); return m ? `img/t/${m[1]}.webp` : (u || ""); };
 const BIGLOGO = u => LOGO(u).replace(/^(img\/t\/[\w-]+?)(-l)?\.webp$/, "$1-l.webp");
 const TIERS = ["Unrated","","","Iron 1","Iron 2","Iron 3","Bronze 1","Bronze 2","Bronze 3","Silver 1","Silver 2","Silver 3","Gold 1","Gold 2","Gold 3","Platinum 1","Platinum 2","Platinum 3","Diamond 1","Diamond 2","Diamond 3","Ascendant 1","Ascendant 2","Ascendant 3","Immortal 1","Immortal 2","Immortal 3","Radiant"];
+// Immortal 3 hat keine RR-Obergrenze (Elo 2450 = Immortal 3 mit 150 RR): für den Ø auf das Stufen-Maximum kappen, sonst wird ein Team ohne Radiant zu „Radiant“
+const avgElo = c => c.tier > 2 && c.tier < 27 ? Math.min(c.elo, (c.tier - 3) * 100 + 99) : c.elo;
 const tierFromElo = e => Math.max(3, Math.min(27, Math.floor(e/100)+3));
 const fmtTime = t => new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) + " Uhr";
 const fmtClock = t => new Date(t*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
@@ -1516,7 +1518,7 @@ function renderTeam(team, mt){
         if(p.updated) times.push(p.updated);
         const c = p.current || {};
         const cnt = act(m) && banOf(team, m)?.kind !== "season";   // Saisonsperre zählt nicht zum Ø-Rang
-        if(c.elo) elos.push({elo: c.elo, core: cnt});
+        if(c.elo) elos.push({elo: avgElo(c), core: cnt});
         if(p.peak?.tier > 2) peaks.push({elo: (p.peak.tier - 3) * 100 + 50, core: cnt});   // Peak als Stufen-Mitte
         const rr = c.rr != null && c.tier > 2 ? ` <span class="sub">${c.rr} RR</span>` : "";
         const lc = c.last_change ? ` <span class="${c.last_change>0?"pos-up":"pos-dn"} sub">${c.last_change>0?"+":""}${c.last_change}</span>` : "";
