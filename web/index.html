@@ -1006,8 +1006,9 @@ const RANK_ICON = t => `img/va/r/${t}.webp`;   // Bilder liegen lokal (build.py 
 const LOGO = u => { const m = /opleague\.pro\/styles\/media\/team\/(\d+)\//.exec(u || ""); return m ? `img/t/${m[1]}.webp` : (u || ""); };
 const BIGLOGO = u => LOGO(u).replace(/^(img\/t\/[\w-]+?)(-l)?\.webp$/, "$1-l.webp");
 const TIERS = ["Unrated","","","Iron 1","Iron 2","Iron 3","Bronze 1","Bronze 2","Bronze 3","Silver 1","Silver 2","Silver 3","Gold 1","Gold 2","Gold 3","Platinum 1","Platinum 2","Platinum 3","Diamond 1","Diamond 2","Diamond 3","Ascendant 1","Ascendant 2","Ascendant 3","Immortal 1","Immortal 2","Immortal 3","Radiant"];
-// Immortal 3 hat keine RR-Obergrenze (Elo 2450 = Immortal 3 mit 150 RR): für den Ø auf das Stufen-Maximum kappen, sonst wird ein Team ohne Radiant zu „Radiant“
-const avgElo = c => c.tier > 2 && c.tier < 27 ? Math.min(c.elo, (c.tier - 3) * 100 + 99) : c.elo;
+// Ab Immortal zählt das RR weiter (Immortal 3 mit 457 RR = Elo 2557, Radiant mit 656 RR = 2756): für den Ø auf das Stufen-Maximum kappen,
+// sonst wird ein Team ohne Radiant zu „Radiant“ bzw. ein einzelner Radiant zieht den Ø eine ganze Stufe hoch
+const avgElo = c => c.tier > 2 && c.tier <= 27 ? Math.min(c.elo, (c.tier - 3) * 100 + 99) : c.elo;
 const tierFromElo = e => Math.max(3, Math.min(27, Math.floor(e/100)+3));
 const fmtTime = t => new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) + " Uhr";
 const fmtClock = t => new Date(t*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
@@ -1705,7 +1706,7 @@ function mapPoolHtml(o){
     return dflt(a, b);
   });
   const z = v => v ? v : '<span class="sub">0</span>';
-  const bo = bestOf(o), dec = bo !== 2;   // BO2: kein Decider
+  const dec = bestOf(o) !== 2 || maps.some(([, v]) => v.decider);   // BO2: kein Decider – außer das Team hatte auch BO3s (z. B. Playoffs)
   const sortOpts = [["", "Standard"], ["played", "Gespielt"], ["wl", "Winrate"], ["rounds", "Rundendifferenz"], ["pick", "Eigene Picks"],
     ["ban", "Eigene Bans"], ["opp_pick", "Gegner-Picks"], ["opp_ban", "Gegner-Bans"], ...(dec ? [["decider", "Decider"]] : []),
     ...(o?.hd ? [["hatk", "Angriff"], ["hdef", "Verteidigung"]] : []), ["map", "Map A–Z"]];
@@ -2831,12 +2832,16 @@ function mapProfile(T){
   };
   return {n, get, maps: Object.keys(o.maps || {})};
 }
-function vetoFormat(A, B){
+// Veto-Reihenfolge fürs anstehende Format (BO1/BO2/BO3 haben je eine eigene) – aus den Matches beider Teams in diesem Format
+const VETO_DEFAULT = {1: "ban,ban,ban,ban,ban,ban,pick", 2: "ban,ban,ban,ban,pick,pick,ban", 3: "ban,ban,pick,pick,ban,ban,pick"};
+function vetoFormat(A, B, bo){
   const seqs = {};
-  for(const T of [A, B]) for(const m of T.opl?.matches || [])
-    if(m.veto.length >= 5){ const k = m.veto.map(v => v.action).join(","); seqs[k] = (seqs[k] || 0) + 1; }
+  for(const T of [A, B]) for(const m of T.opl?.matches || []){
+    const mb = +(/BO(\d)/i.exec(m.format || "") || [0, 0])[1];
+    if(m.veto.length >= 5 && (!bo || !mb || mb === bo)){ const k = m.veto.map(v => v.action).join(","); seqs[k] = (seqs[k] || 0) + 1; }
+  }
   const best = Object.entries(seqs).sort((a, b) => b[1] - a[1])[0];
-  return best ? best[0].split(",") : ["ban","ban","pick","pick","ban","ban","pick"];
+  return (best ? best[0] : VETO_DEFAULT[bo] || VETO_DEFAULT[3]).split(",");
 }
 // Beginnt in dieser Liga immer das Heimteam? (aus den eigenen gespielten Matches)
 function homeAlwaysFirst(A, B){
@@ -3027,8 +3032,8 @@ const wbs = list => list.map(([t, c]) => `<span class="wb ${c}">${esc(t)}</span>
 function renderPrep(A, mtA, B, mtB, entry){
   const pA = mapProfile(A), pB = mapProfile(B);
   const pool = [...new Set([...pA.maps, ...pB.maps])];
-  const seq = vetoFormat(A, B);
   const bo = entry?.format ? (+(/BO(\d)/i.exec(entry.format) || [0, 0])[1] || bestOf(A.opl)) : bestOf(A.opl);
+  const seq = vetoFormat(A, B, bo);
   const fixed = homeAlwaysFirst(A, B);
   const homeA = entry ? entry.home : true;
   const opl1st = entry?.first ? entry.first === "self" : null;   // laut OPL-Matchseite (Veto-Slots stehen vor dem Match fest)

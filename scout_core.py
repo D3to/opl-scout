@@ -451,7 +451,7 @@ def team_summary(team_id, region, active_names=None, banned=()):
         cur = (st or {}).get("current") or {}
         elo = cur.get("elo")
         tier = TIER_BY_NAME.get((cur.get("name") or "").lower(), cur.get("tier"))
-        if elo and tier and 2 < tier < 27:  # Immortal 3 hat keine RR-Obergrenze: auf das Stufen-Maximum kappen
+        if elo and tier and 2 < tier <= 27:  # ab Immortal zählt das RR weiter (auch Radiant): auf das Stufen-Maximum kappen
             elo = min(elo, (tier - 3) * 100 + 99)
         if st and st.get("updated"):
             updated.append(st["updated"])
