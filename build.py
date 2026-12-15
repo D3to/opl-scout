@@ -490,11 +490,12 @@ def team_opl(tid, matches, meta=None):
             outcome = "D"
         else:
             outcome = None
-        kind = "played" if played else "qual" if outcome == "Q" else ("bye" if opp.get("id") in ("-1", "") or "default" in opp.get("name", "").lower()
+        ms = m.get("mscore")   # Toornament: nur Endstand (gewonnene Maps), keine Map-Details
+        kind = "played" if played or ms else "qual" if outcome == "Q" else ("bye" if opp.get("id") in ("-1", "") or "default" in opp.get("name", "").lower()
                                          else "ff" if outcome else None)
         entry = {"id": m["id"], "start": m.get("start"), "state": m.get("state"), "format": m.get("format"),
                  "opp": opp, "home": me == 1,
-                 "first": ("self" if m["first"] == me else "opp") if m.get("first") else None, "score": [won, lost] if played else None, "outcome": outcome, "kind": kind,
+                 "first": ("self" if m["first"] == me else "opp") if m.get("first") else None, "score": [won, lost] if played else ([ms[me - 1], ms[2 - me]] if ms else None), "outcome": outcome, "kind": kind,
                  "veto": [{"action": v["action"], "map": v["map"],
                            "by": "self" if v["by"] == me else "opp" if v["by"] else None,
                            "side": v["side"] if v["side_team"] == me else
@@ -937,6 +938,7 @@ def bracket_paths(tid, brackets):
 # der Seite gehen so keine Anfragen an Dritte. Cache: state/img/ (liegt mit im Branch `data`).
 LOGO_RE = re.compile(r"https://www\.opleague\.pro/styles/media/team/(\d+)/Logo(?:_\d+)?\.webp(?:\?(\d+))?")
 DEFAULT_LOGO_RE = re.compile(r"https://www\.opleague\.pro/styles/media/game/Val/icon_on_white(?:_\d+)?\.webp(?:\?\d+)?")
+TM_LOGO_RE = re.compile(r"https://play\.toornament\.com/media/file/(\d+)/(?:logo|icon)_(?:small|medium|large)(?:\?v=\d+)?")
 TIERS_UUID = "03621f52-342b-cf4e-4f86-9350a49c6d04"
 GUN_ABILITIES = {"headhunter": "Headhunter", "tour de force": "Tour de Force", "overdrive": "Overdrive"}
 
@@ -1001,6 +1003,16 @@ def mirror_images(state, out):
         if get(base + "Logo_100.webp" + q, f"t/{tid}.webp", (64, 64)):
             get(base + "Logo.webp" + q, f"t/{tid}-l.webp", (256, 256))
             ok.add(tid)
+    # Toornament-Logos (ältere Seasons) → img/t/tm<Datei-ID>.webp
+    tm_ok = set()
+    for f in files:
+        for fid in set(TM_LOGO_RE.findall(f.read_text())):
+            if fid in tm_ok:
+                continue
+            base = f"https://play.toornament.com/media/file/{fid}/"
+            if get(base + "logo_medium", f"t/tm{fid}.webp", (64, 64)):
+                get(base + "logo_large", f"t/tm{fid}-l.webp", (256, 256))
+                tm_ok.add(fid)
     has_default = get("https://www.opleague.pro/styles/media/game/Val/icon_on_white_100.webp", "t/default.webp", (64, 64))
     if has_default:
         get("https://www.opleague.pro/styles/media/game/Val/icon_on_white.webp", "t/default-l.webp", (256, 256))
@@ -1066,12 +1078,13 @@ def mirror_images(state, out):
     for f in files:
         txt = f.read_text()
         new = LOGO_RE.sub(lambda m: f"img/t/{m.group(1)}.webp" if m.group(1) in ok else m.group(0), txt)
+        new = TM_LOGO_RE.sub(lambda m: f"img/t/tm{m.group(1)}.webp" if m.group(1) in tm_ok else "", new)
         if has_default:
             new = DEFAULT_LOGO_RE.sub("img/t/default.webp", new)
         if new != txt:
             f.write_text(new)
     shutil.copytree(img, out / "img", dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.json"))
-    log(f"  Bilder: {len(ok)} Logos, {len(maps)} Maps, {len(pub['agents'])} Agents · {stats['neu']} neu geladen, {stats['fehler']} Fehler"
+    log(f"  Bilder: {len(ok) + len(tm_ok)} Logos, {len(maps)} Maps, {len(pub['agents'])} Agents · {stats['neu']} neu geladen, {stats['fehler']} Fehler"
         + ("" if Image else " (ohne Pillow: nicht verkleinert)"))
 
 
@@ -1500,6 +1513,8 @@ def league_history(matches, bmeta):
             e.update(stage=bmeta[m["id"]]["stage"], bracket=bmeta[m["id"]]["bracket"], wildcard=bmeta[m["id"]]["wildcard"])
         if any((core.cache.peek(f"hdm:{m['id']}") or {}).get("games") or []):
             e["hd"] = 1
+        if m.get("mscore") and not mp:
+            e["nomaps"] = 1   # Toornament: gespielt, aber ohne Map-Details
         history.append(e)
     history.sort(key=lambda e: -(e.get("start") or 0))
     return history
@@ -1528,10 +1543,258 @@ def brackets_export(lst, bmatch, vods):
     return out
 
 
+# --------------------------------------------------------------------------- Toornament (Uniliga bis Sommer 2023)
+# Ältere Seasons liefen auf Toornament. Die öffentliche Seite lädt ihre Daten aus einer JSON-Schnittstelle:
+# Stages, Matches (nur Ergebnis, keine Maps/Stats) und Teilnehmer (mit Riot-IDs). Einmal laden, nie wieder.
+TM = "https://play.toornament.com"
+
+
+def _tm_get(path):
+    return json.loads(core.fetch(TM + "/api" + path, headers={"Accept": "application/json"}))
+
+
+def _tm_all(path):
+    out, off = [], 0
+    while True:
+        d = _tm_get(f"{path}&offset={off}&limit=50")
+        out += d.get("items") or []
+        total = (d.get("range") or {}).get("total") or 0
+        off += 50
+        if off >= total or not d.get("items"):
+            return out
+        time.sleep(0.3)
+
+
+def _tm_logo(cf):
+    lg = (cf or {}).get("logo") or {}
+    return lg.get("logo_large") or lg.get("logo_medium") or ""
+
+
+def tm_tournament(tid):
+    """Toornament-Turnier in kompakter Form (Cache ohne Ablauf – vergangene Seasons ändern sich nicht)."""
+    key = f"tm:{tid}"
+    hit = core.cache.peek(key)
+    if hit:
+        return hit
+    stages = [{"id": x["id"], "name": x["name"], "type": x["type"], "number": x["number"]}
+              for x in _tm_get(f"/stages?tournament_ids={tid}").get("items") or []]
+    matches = []
+    for m in _tm_all(f"/matches?tournament_ids={tid}"):
+        fmt = ((m.get("settings") or {}).get("format") or {})
+        bo = 2 if fmt.get("type") == "home_and_away" else (fmt.get("options") or {}).get("nb_match_sets")
+        matches.append({
+            "id": m["id"], "stage": m["stage"]["id"], "group": m["group"]["number"], "gname": m["group"].get("name"),
+            "round": m["round"]["number"], "number": m.get("number"), "status": m.get("status"), "bo": bo,
+            "at": m.get("playedAt") or m.get("scheduledDatetime"),
+            "opp": [{"pid": (o.get("participant") or {}).get("id"), "name": (o.get("participant") or {}).get("name"),
+                     "logo": _tm_logo((o.get("participant") or {}).get("customFieldValues")),
+                     "score": o.get("score"), "result": o.get("result"), "ff": bool(o.get("forfeit"))} for o in m.get("opponents") or []]})
+    parts = [{"id": x["id"], "name": x["name"], "logo": _tm_logo(x.get("customFieldValues")),
+              "lineup": [{"name": p.get("name"), "riot": (p.get("customFieldValues") or {}).get("riot_id")} for p in x.get("lineup") or []]}
+             for x in _tm_all(f"/participants?tournament_ids={tid}")]
+    res = {"id": tid, "stages": stages, "matches": matches, "participants": parts}
+    core.cache.set(key, res)
+    log(f"  Toornament {tid}: {len(stages)} Stages, {len(matches)} Matches, {len(parts)} Teams")
+    return res
+
+
+def _tm_norm(m):
+    """Ergebnis vereinheitlichen: fehlendes Ergebnis einer Seite ergänzen; „maps“ = gewonnene Maps,
+    „rounds“ = Rundensumme (BO2/Hin-Rückspiel: Toornament speichert dort die Runden statt der Maps)."""
+    o = [dict(a) for a in m["opp"]]
+    if len(o) == 2:
+        r = [a.get("result") for a in o]
+        inv = {"win": "loss", "loss": "win", "draw": "draw"}
+        if r[0] and not r[1]:
+            o[1]["result"] = inv.get(r[0])
+        elif r[1] and not r[0]:
+            o[0]["result"] = inv.get(r[1])
+    m = {**m, "opp": o}
+    sc = [a.get("score") for a in o]
+    if len(o) != 2 or any(a.get("ff") for a in o) or not all(isinstance(v, int) for v in sc):
+        return m
+    if max(sc) > 3:
+        m["rounds"] = sc
+        mp = {"win": [2, 0], "loss": [0, 2], "draw": [1, 1]}.get(o[0].get("result")) if m.get("bo") == 2 or o[0].get("result") == "draw" else None
+        if mp:
+            m["maps"] = mp
+    else:
+        m["maps"] = sc
+    return m
+
+
+def _norm_team(n):
+    return re.sub(r"[^a-z0-9]+", "", (n or "").lower())
+
+
+def _ts(iso):
+    if not iso:
+        return None
+    from datetime import datetime
+    return datetime.fromisoformat(iso).timestamp()
+
+
+ROUND_SE = ["Final", "Semifinal", "Quarterfinal", "Round of 16", "Round of 32"]
+
+
+def tm_season(x, team_id):
+    """Eine Toornament-Season in das OPL-Format umrechnen.
+    team_id(name, pid) → kanonische Team-ID (OPL-ID bei gleichem Namen, sonst tm<Teilnehmer-ID>).
+    → je Liga (Konfig-Eintrag): (Tabelle, Gruppenphasen-Matches, Brackets [(Eintrag, Bracket)], Match → Match, Match → Bracket-Infos, Kader)"""
+    tms = [tm_tournament(t) for t in x["toornament"]]
+    stages = {st["id"]: {**st, "tid": t["id"]} for t in tms for st in t["stages"]}
+    raw = [_tm_norm(m) for t in tms for m in t["matches"]]
+    parts = {p["id"]: p for t in tms for p in t["participants"]}
+
+    def lineup(pid):
+        return [v for p in (parts.get(pid) or {}).get("lineup") or [] for v in (p.get("name"), (p.get("riot") or "").split("#")[0]) if v]
+
+    def team(o):
+        if not o.get("pid"):
+            return {"id": "-1", "name": "Freilos"}
+        return {"id": team_id(o["name"], o["pid"], lineup(o["pid"])), "name": o["name"], "logo": o.get("logo") or ""}
+
+    conv = {}
+    for m in raw:
+        st = stages.get(m["stage"]) or {}
+        kind = {"pools": "round robin", "swiss": "swiss"}.get(st.get("type"), st.get("type", "").replace("_", " "))
+        o = (m["opp"] + [{}, {}])[:2]
+        sc = m.get("maps")
+        conv[m["id"]] = {
+            "id": "tm" + m["id"], "start": _ts(m["at"]), "state": "closed" if m["status"] == "completed" else "open",
+            "format": f"{kind}, BO{m['bo']}" if m.get("bo") else kind, "t1": team(o[0]), "t2": team(o[1]),
+            "maps": [], "veto": [], "first": None, "event": m["stage"],
+            "result": [{"val": "FF" if a.get("ff") else (sc[i] if sc else None), "winner": a.get("result") == "win"} for i, a in enumerate(o)],
+            **({"mscore": sc} if sc else {})}
+
+    out = []
+    for lg in x["leagues"]:
+        gstage = next((st for st in stages.values() if st["name"] == lg["stage"]), None)
+        if not gstage:
+            continue
+        n = league_number(lg) or "1"
+        gm = [m for m in raw if m["stage"] == gstage["id"]]
+        gms = [conv[m["id"]] for m in gm]
+        # Tabelle aus den Ergebnissen (Toornament liefert keine Rangliste)
+        swiss = gstage["type"] == "swiss"
+        rows = {}
+        for m in gm:
+            if m["status"] != "completed" or len(m["opp"]) < 2 or not any(a.get("result") for a in m["opp"]):
+                continue
+            for i, a in enumerate(m["opp"]):
+                if not a.get("pid"):
+                    continue
+                b = m["opp"][1 - i]
+                r = rows.setdefault(a["pid"], {"pid": a["pid"], "name": a["name"], "logo": a.get("logo"), "group": m["group"],
+                                                "p": 0, "w": 0, "d": 0, "l": 0, "mw": 0, "ml": 0, "opps": []})
+                r["p"] += 1
+                r["w"] += a.get("result") == "win"
+                r["d"] += a.get("result") == "draw"
+                r["l"] += a.get("result") == "loss"
+                if m.get("maps"):
+                    r["mw"] += m["maps"][i]; r["ml"] += m["maps"][1 - i]
+                if m.get("rounds"):
+                    r["rw"] = r.get("rw", 0) + m["rounds"][i]; r["rl"] = r.get("rl", 0) + m["rounds"][1 - i]
+                if b.get("pid"):
+                    r["opps"].append(b["pid"])
+        for r in rows.values():
+            r["pts"] = 2 * r["w"] + r["d"]
+        for r in rows.values():
+            r["bh"] = sum(rows[o]["w"] for o in r["opps"] if o in rows)   # Buchholz: Siege der Gegner
+        groups = sorted({r["group"] for r in rows.values()})
+        gname = {g: (chr(64 + g) if len(groups) > 1 else "") for g in groups}
+        any_draw = any(r["d"] for r in rows.values())
+        nr = sum(1 for m in gm if m.get("rounds"))
+        has_rounds = nr > len(gm) / 2   # 1. Liga (BO2): Toornament speichert die Rundensumme statt der Maps
+        diff = "round dif" if has_rounds else "map dif"
+        cols = (["played", "wins"] + (["draws"] if any_draw else []) + ["losses", "tiebreaker", diff] if swiss
+                else ["played", "wins", "draws", "losses", "points", diff])
+        dkey = (lambda r: r.get("rw", 0) - r.get("rl", 0)) if has_rounds else (lambda r: r["mw"] - r["ml"])
+        key = (lambda r: (-r["pts"], -r["bh"], -dkey(r), -r["mw"])) if swiss else (lambda r: (-r["pts"], -dkey(r), -r["mw"]))
+        teams = []
+        for g in groups:
+            for i, r in enumerate(sorted([r for r in rows.values() if r["group"] == g], key=key)):
+                stats = {"played": r["p"], "wins": r["w"], "draws": r["d"], "losses": r["l"], "points": r["pts"],
+                         "tiebreaker": r["bh"], "map dif": r["mw"] - r["ml"], "round dif": r.get("rw", 0) - r.get("rl", 0)}
+                teams.append({"group": gname[g], "id": team_id(r["name"], r["pid"], lineup(r["pid"])), "pid": r["pid"],
+                              "url": f"{TM}/en_US/tournaments/{gstage['tid']}/participants/{r['pid']}/",
+                              "name": r["name"], "rank": str(i + 1), "zone": "", "logo": r.get("logo") or "",
+                              "stats": {c: str(stats[c]) for c in cols}})
+        title = f"Uniliga VALORANT {x['label']} - {lg['name']} (Toornament)"
+        st = {"title": title, "url": f"{TM}/en_US/tournaments/{gstage['tid']}/stages/{gstage['id']}/",
+              "columns": cols, "groups": [gname[g] for g in groups if gname[g]], "teams": teams}
+        # K.-o.-Stages dieser Liga (Ziffern im Namen; ohne Ziffern = Playoffs der 1. Liga)
+        lst, bmatch, bmeta = [], {}, {}
+        for bst in sorted(stages.values(), key=lambda s: (s["tid"], s["number"])):
+            if bst["type"] in ("pools", "swiss"):
+                continue
+            digits = set(re.findall(r"\d", bst["name"])) or {"1"}
+            if n not in digits:
+                continue
+            bm = sorted([m for m in raw if m["stage"] == bst["id"]], key=lambda m: (m["group"], m["round"], m.get("number") or 0))
+            if not bm:
+                continue
+            de = bst["type"] == "double_elimination"
+            ngr = max(m["group"] for m in bm)
+            def rkey(m):
+                if not de:
+                    return m["round"]
+                return {1: 2 * m["round"], 2: 2 * m["round"] + 1}.get(m["group"], 1000 + m["round"])
+            def rtitle(m):
+                if not de:
+                    last = max(x_["round"] for x_ in bm)
+                    k = last - m["round"]
+                    return ROUND_SE[k] if k < len(ROUND_SE) else f"Round {m['round']}"
+                if m["group"] == 1:
+                    return f"UB Round {m['round']}"
+                if m["group"] == 2:
+                    return f"LB Round {m['round']}"
+                return "Grand Final"
+            # Ziele (Sieger/Verlierer) aus dem nächsten Auftritt der Teams im selben Bracket
+            seq = sorted(bm, key=lambda m: (_ts(m["at"]) or 0, rkey(m)))
+            nxt = {}
+            for i, m in enumerate(seq):
+                for a in m["opp"]:
+                    if a.get("pid"):
+                        later = next((y for y in seq[i + 1:] if any(b.get("pid") == a["pid"] for b in y["opp"])), None)
+                        if later:
+                            nxt[(m["id"], a["pid"])] = "tm" + later["id"]
+            rounds = {}
+            for m in bm:
+                k = rkey(m)
+                r = rounds.setdefault(k, {"key": k, "titles": ["", ""], "matches": []})
+                pos = 1 if de and m["group"] == 2 else 0
+                r["titles"][pos] = rtitle(m)
+                w = [nxt[(m["id"], a["pid"])] for a in m["opp"] if a.get("pid") and a.get("result") == "win" and (m["id"], a["pid"]) in nxt]
+                l = [nxt[(m["id"], a["pid"])] for a in m["opp"] if a.get("pid") and a.get("result") == "loss" and (m["id"], a["pid"]) in nxt]
+                c = conv[m["id"]]
+                r["matches"].append({
+                    "id": c["id"], "pos": pos, "state": "closed" if m["status"] == "completed" else "open", "date": None,
+                    "teams": [{**(c["t1"] if i == 0 else c["t2"]), "short": None, "score": ("FF" if a.get("ff") else (m.get("maps") or [None, None])[i]),
+                               "cls": "--winner" if a.get("result") == "win" else "--loser" if a.get("result") == "loss" else ""}
+                              for i, a in enumerate((m["opp"] + [{}, {}])[:2])],
+                    "winner": w[:1], "loser": l[:1], "before": []})
+            b = {"title": f"{bst['name']} | Toornament", "rounds": [rounds[k] for k in sorted(rounds)]}
+            d = {"event": bst["id"], "label": bst["name"], "url": f"{TM}/en_US/tournaments/{bst['tid']}/stages/{bst['id']}/",
+                 "stage": bst["name"], "final": [rounds[k]["matches"][0]["id"] for k in [max(rounds)] if len(rounds[k]["matches"]) == 1 and (not de or ngr >= 3)]}
+            lst.append((d, b))
+            for r in b["rounds"]:
+                for xm in r["matches"]:
+                    bmatch[xm["id"]] = conv[xm["id"][2:]]
+                    bmeta[xm["id"]] = {"stage": _bracket_title(r, xm), "bracket": d["label"], "event": d["event"],
+                                       "wildcard": "Wildcard" in bst["name"], "league": gstage["id"]}
+        # Kader aus der Anmeldung (Riot-IDs), je kanonischer Team-ID
+        rosters = {t["id"]: [{"opl_name": p["name"] or p["riot"], "riot_id": p["riot"] or "", "position": "Player"}
+                             for p in (parts.get(t["pid"]) or {}).get("lineup") or [] if p.get("name") or p.get("riot")] for t in teams}
+        out.append((lg, st, gms, lst, bmatch, bmeta, rosters))
+    return out
+
+
 def history_seasons(base):
-    """Vergangene Seasons aus der Config (`history`), jede Liga mit ID und Season-Schlüssel."""
-    return [{"key": x["key"], "label": x["label"],
-             "leagues": [{**lg, "id": league_id(lg["url"]), "season": x["key"]} for lg in x["leagues"]]}
+    """Vergangene Seasons aus der Config (`history`). OPL-Ligen mit ID aus der URL; Toornament-Seasons
+    (`toornament`: Turnier-IDs) nennen je Liga die Stage der Gruppenphase, die ID ist dann die Stage-ID."""
+    return [{"key": x["key"], "label": x["label"], **({"toornament": x["toornament"]} if x.get("toornament") else {}),
+             "leagues": [{**lg, "id": league_id(lg["url"]) if lg.get("url") else None, "season": x["key"]} for lg in x["leagues"]]}
             for x in base.get("history", [])]
 
 
@@ -1539,14 +1802,26 @@ HIST_VERSION = 3   # erhöhen, wenn sich das Crawlen ändert → vergangene Seas
 
 
 def crawl_history(base, deadline):
-    """Vergangene Seasons einmalig crawlen (nur OPL): Tabelle, Matches, Brackets.
+    """Vergangene Seasons einmalig crawlen: OPL (Tabelle, Matches, Brackets) bzw. Toornament (Turnier komplett).
     Eine Liga gilt als fertig, wenn alle Matches geladen und abgeschlossen sind – danach wird sie nie wieder abgefragt."""
-    todo = [lg for x in history_seasons(base) for lg in x["leagues"]
-            if not isinstance(d := core.cache.peek(f"hist_done:{lg['id']}"), dict) or d.get("v", 0) < HIST_VERSION]
-    if not todo:
+    done = lambda k: isinstance(d := core.cache.peek(f"hist_done:{k}"), dict) and d.get("v", 0) >= HIST_VERSION
+    todo = [(x, lg) for x in history_seasons(base) if not x.get("toornament") for lg in x["leagues"] if not done(lg["id"])]
+    tm_todo = [x for x in history_seasons(base) if x.get("toornament") and not done("tm:" + x["key"])]
+    if not todo and not tm_todo:
         return
-    log(f"Historie: {len(todo)} Ligen offen")
-    for lg in todo:
+    log(f"Historie: {len(todo)} OPL-Ligen, {len(tm_todo)} Toornament-Seasons offen")
+    for x in tm_todo:
+        if time.time() > deadline:
+            log("Historie: Zeitbudget erreicht – Rest beim nächsten Lauf")
+            return
+        try:
+            for t in x["toornament"]:
+                tm_tournament(t)
+            core.cache.set(f"hist_done:tm:{x['key']}", {"t": time.time(), "v": HIST_VERSION})
+        except Exception as e:
+            log(f"Historie {x['label']} (Toornament) fehlgeschlagen: {e}")
+        core.cache.save()
+    for x, lg in todo:
         if time.time() > deadline:
             log("Historie: Zeitbudget erreicht – Rest beim nächsten Lauf")
             return
@@ -1590,25 +1865,61 @@ def _clean(m):
     return {**m, "maps": [x for x in m.get("maps") or [] if x.get("map")], "veto": [v for v in m.get("veto") or [] if v.get("map")]}
 
 
-def export_history(data, base):
+def export_history(data, base, current_leagues=()):
     """Vergangene Seasons exportieren: Liga-Dateien wie die aktuelle Season (ohne Ränge/Rundendaten),
     Teamdaten je Season unter data/s/<Season>/team-<ID>.json.
     → (Seasons für meta.json, Team-ID → [Teilnahmen], Match-Pool für „Alle Seasons“)"""
     seasons, team_seasons, pool = [], {}, {}
-    for x in history_seasons(base):
+    H = history_seasons(base)
+    # Toornament-Teams mit OPL-Teams (bzw. jüngeren Toornament-Seasons) verbinden: zuerst über den Namen,
+    # sonst über gemeinsame Spieler (mind. 2 Namen aus Kader/Matches) – Teams haben sich beim Wechsel oft umbenannt
+    names, players_of, resolved, used = {}, {}, {}, set()
+    pname = lambda v: re.sub(r"\s+", " ", (v or "").strip().lower())
+    for lg in list(current_leagues) + [lg for x in H if not x.get("toornament") for lg in x["leagues"]]:
+        for t in (core.cache.peek("standing:" + lg["url"]) or {}).get("teams", []):
+            names.setdefault(_norm_team(t["name"]), t["id"])
+    for m in [core.cache.peek(k) for k in list(core.cache.data) if k.startswith("match:")]:
+        for x_ in (m or {}).get("maps") or []:
+            for p in x_.get("players") or []:
+                tid = (m["t1"] if p.get("team") == 1 else m["t2"])["id"]
+                players_of.setdefault(tid, set()).add(pname(p.get("name")))
+    def team_id(name, pid, lineup=()):
+        if pid in resolved:
+            return resolved[pid]
+        ln = {pname(v) for v in lineup if v}
+        tid = names.get(_norm_team(name))
+        if not tid and ln:
+            best = max(((len(ln & ps), t) for t, ps in players_of.items() if t not in used), default=(0, None))
+            tid = best[1] if best[0] >= 2 else None
+        tid = tid or "tm" + str(pid)
+        names.setdefault(_norm_team(name), tid)
+        resolved[pid] = tid
+        used.add(tid)
+        players_of.setdefault(tid, set()).update(ln)
+        return tid
+    for x in H:
         sdir = data / "s" / x["key"]
         out_leagues = []
-        for lg in x["leagues"]:
-            st = core.cache.peek("standing:" + lg["url"])
-            if not st:
+        items = []
+        used.clear()   # eine Team-ID je Season nur einmal vergeben
+        if x.get("toornament"):
+            if not all(core.cache.peek(f"tm:{t}") for t in x["toornament"]):
                 continue
-            gms = [_clean(m) for m in (core.cache.peek(f"match:{mid}") for mid in core.cache.peek(f"league_matches:{lg['id']}") or []) if m]
-            lst, bmatch, bmeta = _league_brackets(lg)
-            bmatch = {k: _clean(m) for k, m in bmatch.items()}
+            for lg, st, gms, lst, bmatch, bmeta, rosters in tm_season(x, team_id):
+                items.append(({**lg, "id": st["url"].rstrip("/").split("/")[-1], "url": st["url"]}, st, gms, lst, bmatch, bmeta, rosters, True))
+        else:
+            for lg in x["leagues"]:
+                st = core.cache.peek("standing:" + lg["url"])
+                if not st:
+                    continue
+                gms = [_clean(m) for m in (core.cache.peek(f"match:{mid}") for mid in core.cache.peek(f"league_matches:{lg['id']}") or []) if m]
+                lst, bmatch, bmeta = _league_brackets(lg)
+                items.append((lg, st, gms, lst, {k: _clean(m) for k, m in bmatch.items()}, bmeta, None, False))
+        for lg, st, gms, lst, bmatch, bmeta, rosters, is_tm in items:
             ko = [m for mid, m in bmatch.items() if not bmeta[mid]["wildcard"]]
             meta = league_meta(gms)
             opl_by_team, paths = {}, {}
-            all_br = lst
+            finals = {fid for d, _ in lst for fid in d.get("final", [])}
             sdir.mkdir(parents=True, exist_ok=True)
             for t in st["teams"]:
                 tid = t["id"]
@@ -1619,15 +1930,21 @@ def export_history(data, base):
                 for e in opl["matches"]:
                     if e["id"] in bmeta:
                         e.update({k: v for k, v in bmeta[e["id"]].items() if k != "league"})
-                ps = [{**p, "league": lg["id"]} for p in bracket_paths(tid, all_br)]
+                ps = [{**p, "league": lg["id"]} for p in bracket_paths(tid, lst)]
+                if is_tm:   # Toornament: Turniersieg nur im Finale, sonst (z. B. Relegation) „qualifiziert“
+                    for p in ps:
+                        if p.get("state") == "champion" and p["match"] not in finals:
+                            p["state"] = "qualified"
                 if ps:
                     paths[tid] = [{**p, "start": (bmatch.get(p["match"]) or {}).get("start"), "wildcard": bmeta.get(p["match"], {}).get("wildcard", False)} for p in ps]
-                # Kader der Season = alle, die mind. eine Map gespielt haben (meistgespielte zuerst)
-                members = [{"opl_name": p["name"], "riot_id": p["name"] + "#", "position": "Player"}
-                           for p in sorted(opl["players"].values(), key=lambda p: -p["maps"])]
+                # Kader: Toornament-Anmeldung, sonst alle, die mind. eine Map gespielt haben (meistgespielte zuerst)
+                members = rosters.get(tid) if rosters is not None else [
+                    {"opl_name": p["name"], "riot_id": p["name"] + "#", "position": "Player"}
+                    for p in sorted(opl["players"].values(), key=lambda p: -p["maps"])]
                 (sdir / f"team-{tid}.json").write_text(json.dumps(
                     {"id": tid, "name": t["name"], "logo": t.get("logo"), "season": x["key"], "league": lg["id"],
-                     "members": members, "stats": {}, "opl": opl, **({"brackets": ps} if ps else {})},
+                     **({"source": "toornament", "url": t.get("url")} if is_tm else {}),
+                     "members": members or [], "stats": {}, "opl": opl, **({"brackets": paths[tid]} if ps else {})},
                     ensure_ascii=False, separators=(",", ":")))
                 team_seasons.setdefault(tid, []).append({"s": x["key"], "l": lg["id"], "rank": t.get("rank"), "group": t.get("group") or "",
                                                          "name": t["name"]})
@@ -1636,13 +1953,16 @@ def export_history(data, base):
             overview = league_overview(gms + ko, opl_by_team, st["teams"])
             (data / f"league-{lg['id']}.json").write_text(json.dumps(
                 {**st, "id": lg["id"], "name": lg["name"], "season": x["key"], "season_label": x["label"],
+                 **({"source": "toornament"} if is_tm else {}),
                  "summaries": {}, "overview": overview, "movement": None,
                  "brackets": brackets_export(lst, bmatch, {}), "paths": paths, "gs_done": True,
                  "history": league_history(gms + list(bmatch.values()), bmeta), "updated": None},
                 ensure_ascii=False, separators=(",", ":")))
-            out_leagues.append({"id": lg["id"], "name": lg["name"], "url": lg["url"], "title": st["title"], "zones": []})
+            out_leagues.append({"id": lg["id"], "name": lg["name"], "url": lg["url"], "title": st["title"], "zones": [],
+                                **({"source": "toornament"} if is_tm else {})})
         if out_leagues:
-            seasons.append({"key": x["key"], "label": x["label"], "leagues": out_leagues})
+            seasons.append({"key": x["key"], "label": x["label"], "leagues": out_leagues,
+                            **({"source": "toornament"} if x.get("toornament") else {})})
             log(f"Historie {x['label']}: {len(out_leagues)} Ligen exportiert")
     return seasons, team_seasons, pool
 
@@ -1823,7 +2143,7 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
 
     # Vergangene Seasons + „Alle Seasons“ je Team (nur Teams mit mehr als einer Season)
     cur_season = base_cfg.get("season") or {"key": "cur", "label": "Aktuelle Season"}
-    hist_seasons, team_seasons, pool = export_history(data, base_cfg)
+    hist_seasons, team_seasons, pool = export_history(data, base_cfg, leagues)
     for lg in leagues:
         st = core.cache.peek("standing:" + lg["url"]) or {}
         for t in st.get("teams", []):

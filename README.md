@@ -143,6 +143,12 @@ des Teams und fällt aus dem Spieler-Duell. Eine Match-Sperre gilt für die näc
 VALORANT auf OPL ab Winter 23/24). Sie werden einmalig nur von OPL gecrawlt (`--history-minutes`, Tabelle, Matches,
 Playoffs/Relegation) und danach nie wieder abgefragt (`hist_done:<Liga>` im Cache). Ränge und Rundendaten gibt es dort nicht.
 
+Sommer 2022 bis Sommer 2023 liefen auf Toornament (`toornament`: Turnier-IDs, je Liga die Stage der Gruppenphase).
+Geladen wird über die öffentliche JSON-Schnittstelle der Seite: nur Ergebnisse, Stages und Kader (Riot-IDs), keine Maps
+oder Spieler-Stats. Die Tabelle wird aus den Ergebnissen berechnet (Swiss: Siege, Buchholz, Differenz), in BO2-Ligen
+speichert Toornament die Rundensumme → Rundendifferenz. Teams werden über den Namen oder mind. 2 gemeinsame Spieler
+mit OPL-Teams verbunden.
+
 Auf der Seite wählt man die Season oben links. Teams mit mehreren Seasons zeigen ihre Teilnahmen als Links und
 haben den Umschalter *alle Seasons*, der Stats, Map-Pool, Agents und Matches aller Seasons zusammenfasst
 (Dateien `data/s/<Season>/team-<ID>.json` und `data/team-<ID>-all.json`).

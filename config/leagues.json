@@ -188,6 +188,53 @@
           "url": "https://www.opleague.pro/event/3036-UniligaVALORANTWinter2324-Liga2/standing"
         }
       ]
+    },
+    {
+      "key": "s23",
+      "label": "Sommer 2023",
+      "toornament": [
+        "6510023282311036928"
+      ],
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "stage": "1. Liga Gruppenphase"
+        },
+        {
+          "name": "2. Liga",
+          "stage": "2. Liga Gruppenphase"
+        }
+      ]
+    },
+    {
+      "key": "w22",
+      "label": "Winter 22/23",
+      "toornament": [
+        "6051377988860182528"
+      ],
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "stage": "1. Liga Gruppenphase"
+        },
+        {
+          "name": "2. Liga",
+          "stage": "2. Liga Gruppenphase"
+        }
+      ]
+    },
+    {
+      "key": "s22",
+      "label": "Sommer 2022",
+      "toornament": [
+        "5402213607688306688"
+      ],
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "stage": "Gruppenphase"
+        }
+      ]
     }
   ]
 }

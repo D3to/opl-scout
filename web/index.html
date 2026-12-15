@@ -1032,8 +1032,8 @@ const METRICS = {
   all:  {short:"Alle", label:"Ø-Rang alle", tip:"Ø aller Kadermitglieder"},
 };
 const OPT_COLS = new Set(["played","draws","lives","tiebreaker"]);   // am Handy ausgeblendet
-const SHORT = {sun:"S-U-N",played:"Sp",wins:"S",draws:"U",losses:"N",points:"Pkt",lives:"Leben",tiebreaker:"TB","round dif":"RD"};
-const LONG = {sun:"Siege-Unentschieden-Niederlagen",played:"Spiele",wins:"Siege",draws:"Unentschieden",losses:"Niederlagen",points:"Punkte",lives:"Leben",tiebreaker:"Tiebreaker","round dif":"Rundendifferenz"};
+const SHORT = {sun:"S-U-N",played:"Sp",wins:"S",draws:"U",losses:"N",points:"Pkt",lives:"Leben",tiebreaker:"TB","round dif":"RD","map dif":"MD"};
+const LONG = {sun:"Siege-Unentschieden-Niederlagen",played:"Spiele",wins:"Siege",draws:"Unentschieden",losses:"Niederlagen",points:"Punkte",lives:"Leben",tiebreaker:"Tiebreaker","round dif":"Rundendifferenz","map dif":"Mapdifferenz"};
 
 let BANS = null;   // Sperren (web/bans.json, von Hand gepflegt)
 // Aktive Sperre eines Kadermitglieds: {kind: "season"|"match", note, match} oder null.
@@ -1138,7 +1138,9 @@ async function openLeague(id, keepTeam=false){
     league = await getJSON(`data/league-${lg.id}.json?t=${meta.generated}`);
   }catch(e){ $("#teamlist").innerHTML = `<div class="empty err">${esc(e.message)}</div>`; return; }
   if(DEMO) demoBrackets();
-  $("#title").innerHTML = esc(league.title) + (lg.past ? `<span class="archtag" title="Vergangene Season: nur OPL-Daten (Tabelle, Matches, Stats) – keine Ränge und Rundendaten">Archiv</span>` : "");
+  $("#title").innerHTML = esc(league.title) + (lg.past ? `<span class="archtag" title="${league.source === "toornament"
+    ? "Vergangene Season von Toornament: nur Ergebnisse und Kader – Tabelle selbst berechnet, keine Maps, Agents oder Spieler-Stats"
+    : "Vergangene Season: nur OPL-Daten (Tabelle, Matches, Stats) – keine Ränge und Rundendaten"}">Archiv</span>` : "");
   $("#sort").innerHTML = [["rank","Platz"],["avg", METRICS[metric].label],["name","Teamname"],...dispCols().map(c=>[c, LONG[c]||c])]
     .map(([k,l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("");
   if(![...$("#sort").options].some(o => o.value === sortKey)) sortKey = "rank";
@@ -1588,7 +1590,7 @@ function renderTeam(team, mt){
   const showRoles = !!(roles && (roles.op || roles.entry || roles.planter || roles.odin || roles.deaths));
   const items = members.map((m, idx) => {
     const head = `<td class="c6"><div><span class="pname plink" data-key="${esc(memberKey(team, m))}" title="Spielerprofil öffnen">${esc(m.opl_name)}</span>${banHtml(banOf(team, m))} ${m.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)} ${act(m)?"":"np"}">${esc(m.position)}</span>` : ""}${roleChip(oplPlayer(team, m))}</div>
-      <div class="sub psub">${past || m._ex ? "" : m.riot_id ? esc(m.riot_id) : "keine Riot-ID hinterlegt"}${statSrc === "opl" && hasHd ? (h => h ? badgeCompact(h.cl, h.mk, h.cs) : "")(hdPlayer(team, oplPlayer(team, m)?.name)) : ""}</div></td>`;
+      <div class="sub psub">${m._ex || (past && !full.source) ? "" : m.riot_id ? esc(m.riot_id) : "keine Riot-ID hinterlegt"}${statSrc === "opl" && hasHd ? (h => h ? badgeCompact(h.cl, h.mk, h.cs) : "")(hdPlayer(team, oplPlayer(team, m)?.name)) : ""}</div></td>`;
     const NC = statSrc === "opl" ? (hasHd ? 9 : 7) : 6;          // Anzahl Stat-Spalten je Quelle
     const roleTd = showRoles ? `<td class="c rolecol" data-l="Rolle">${roleIcons(oplPlayer(team, m)?.name, roles) || '<span class="sub">–</span>'}</td>` : "";
     let body = `<td colspan="${NC + 3}" class="nomob"></td>`;
@@ -1617,7 +1619,7 @@ function renderTeam(team, mt){
       let statTds;
       if(statSrc === "opl"){
         const o = oplPlayer(team, m);
-        if(!o) statTds = `<td colspan="${NC}" class="sub c6">keine Ligaspiele diese Saison</td>`;
+        if(!o) statTds = `<td colspan="${NC}" class="sub c6">${full.source === "toornament" ? "Toornament: keine Spieler-Stats" : "keine Ligaspiele diese Saison"}</td>`;
         else {
           const kdCls = o.kd >= 1.1 ? "pos-up" : o.kd < 0.9 ? "pos-dn" : "";
           statTds = `<td class="num c2" data-l="Maps">${o.maps}</td>
@@ -1660,7 +1662,7 @@ function renderTeam(team, mt){
   $("#detail").innerHTML = `
     ${crumbs([{label: team.name || mt?.name}], past ? "" : `${refreshButton(`Ranked-Stand: ${fmtTime(oldest)}${newest - oldest > 300 ? `, teils neuer (bis ${fmtTime(newest)})` : ""}`)}<span id="teamstatus" class="sub"></span>`)}
     <div class="th"><img src="${esc(BIGLOGO(mt?.logo))}" alt=""><div><h2>${esc(team.name||mt?.name)}</h2>
-      <a href="${esc(mt?.url||"")}" target="_blank" rel="noopener">OPL ↗</a>${cityHtml(mt?.id || team.id)}</div>
+      <a href="${esc(mt?.url||"")}" target="_blank" rel="noopener">${full.source === "toornament" ? "Toornament" : "OPL"} ↗</a>${cityHtml(mt?.id || team.id)}</div>
       <div class="avgs${avgPeak ? " peak" : ""}" id="avgs"${past ? ' style="display:none"' : ""} title="Klicken: zwischen aktuellem Rang und Peak umschalten">
       ${(() => { const L = avgPeak ? peaks : elos;
         return avgBox((avgPeak ? "Peak · " : "") + "Ø Top 5", byOpl ? "Ø der 5 besten Spieler mit Ligaspiel" : "Ø der 5 besten Player + Captain", L.filter(e=>e.core).map(e=>e.elo).sort((a,b)=>b-a).slice(0,5), "", avgPeak); })()}
@@ -2596,7 +2598,7 @@ function bracketCard(x){
     const name = tbd ? '<span class="sub">offen</span>' : pseudo ? `<span class="sub">${esc(t.name)}</span>` : inLeague(t.id)
       ? `<span class="tlink" data-team="${esc(t.id)}">${esc(t.name)}</span>`
       : other ? `<a class="tlink2" href="#l=${encodeURIComponent(other)}&t=${encodeURIComponent(t.id)}" title="Teamseite (${esc(leagueInfo(other)?.name || "andere Liga")})">${esc(t.name)}</a>`
-      : `<a href="https://www.opleague.pro/team/${esc(t.id)}" target="_blank" rel="noopener" title="Team in keiner der Ligen – OPL-Profil">${esc(t.name)} ↗</a>`;
+      : !/^\d+$/.test(t.id) ? esc(t.name) : `<a href="https://www.opleague.pro/team/${esc(t.id)}" target="_blank" rel="noopener" title="Team in keiner der Ligen – OPL-Profil">${esc(t.name)} ↗</a>`;
     const sc = q ? '<span class="bq" title="qualifiziert">Q</span>' : t.score != null && t.score !== "" && !["N", "-"].includes(String(t.score)) ? esc(t.score) : "";
     return `<div class="bt${win ? " win" : ""}${lose ? " lose" : ""}" data-tid="${esc(tbd ? "" : t.id)}">
       ${t.logo && !tbd && !pseudo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : '<span class="blogo"></span>'}<span class="bn">${name}</span><span class="bs">${sc}</span></div>`;
@@ -2802,7 +2804,7 @@ function renderMeta(){
   const keep = $("#detail").scrollTop, keepW = window.scrollY;
   if(!ov || !ov.matches){
     $("#detail").innerHTML = `${crumbs([{label: "Liga-Meta"}])}
-      <div class="empty">Noch keine gespielten Ligaspiele in dieser Saison.</div>`;
+      <div class="empty">${league.source === "toornament" ? "Toornament liefert für diese Season nur Ergebnisse – keine Maps, Agents oder Spieler-Stats. Tabelle, K.-o.-Runden und Verlauf sind verfügbar." : "Noch keine gespielten Ligaspiele in dieser Saison."}</div>`;
     $("#back").onclick = () => showDetail(false); return;
   }
   const n = ov.veto_matches, dec = ov.bo !== 2;
@@ -3732,7 +3734,7 @@ function drawHistory(){
   const hay = e => [e.t1?.name, e.t2?.name, e.stage, e.bracket, ...e.maps.map(x => x.map), ...(e.players || [])].filter(Boolean).join(" ").toLowerCase();
   const rounds = e => e.maps.reduce((a, x) => a + x.s1 + x.s2, 0), diff = e => e.maps.reduce((a, x) => a + Math.abs(x.s1 - x.s2), 0) / (e.maps.length || 1);
   let list = (toks.length ? H.filter(e => { const h = hay(e); return toks.every(t => h.includes(t)); }) : H)
-    .filter(e => !histOpt.hideFF || e.maps.length)   // kampflos/Freilos = ohne gespielte Map
+    .filter(e => !histOpt.hideFF || e.maps.length || e.nomaps)   // kampflos/Freilos = ohne gespielte Map
     .filter(e => (!histF.map || e.maps.some(x => x.map === histF.map)) && (!histF.grp || histGroup(e) === histF.grp)
       && (!histF.ph || (histF.ph === "ko") === !!e.stage));
   const filtered = toks.length || histF.map || histF.grp || histF.ph;
@@ -3759,7 +3761,7 @@ function drawHistory(){
       <span class="ht">${esc(e.t1?.name || "")}${logo(e.t1?.id)}</span>
       <span class="hscore"><b class="${ca}">${esc(a ?? "–")}</b><span class="sub">:</span><b class="${cb}">${esc(b ?? "–")}</b></span>
       <span class="ht r">${logo(e.t2?.id)}${esc(e.t2?.name || "")}</span>
-      <span class="hmaps">${e.maps.length ? "" : '<span class="ffkind">kampflos / Freilos</span>'}${e.maps.map(x => `<span class="hmap" style="--bg:url('${MAP_IMG(x.map)}')">${esc(cap(x.map))} <b>${x.s1}:${x.s2}</b></span>`).join("")}
+      <span class="hmaps">${e.maps.length ? "" : e.nomaps ? '<span class="ffkind">ohne Map-Details</span>' : '<span class="ffkind">kampflos / Freilos</span>'}${e.maps.map(x => `<span class="hmap" style="--bg:url('${MAP_IMG(x.map)}')">${esc(cap(x.map))} <b>${x.s1}:${x.s2}</b></span>`).join("")}
         ${e.stage ? `<span class="stage" title="${esc(e.bracket || "")}">${esc(roundName(e.stage))}</span>` : ""}
         ${pls.length ? `<span class="sub">Spieler: ${pls.map(esc).join(", ")}</span>` : ""}</span>
     </div>`;
