@@ -544,8 +544,11 @@ def opl_bracket(course_url, refresh=False):
     data, _ = json.JSONDecoder().raw_decode(page[i + len("var full_data = "):])
     title = re.search(r"<title>(.*?)</title>", page, re.S)
     rounds = []
-    for k in sorted(data.get("rounds", {}), key=int):
-        r = data["rounds"][k]
+    R = data.get("rounds") or {}
+    if isinstance(R, list):   # ältere Events: Runden als Liste statt {Nummer: Runde}
+        R = {str(i): r for i, r in enumerate(R)}
+    for k in sorted(R, key=int):
+        r = R[k]
         ms = []
         for x in r.get("matches", []):
             ms.append({

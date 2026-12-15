@@ -137,6 +137,16 @@ Sperren stehen in [`web/bans.json`](web/bans.json) (Riot-ID, `type` = `season` o
 Spieler sind auf Teamseite, Profil und in der Vorbereitung markiert. Eine Saisonsperre zählt nicht mehr zum Ø-Rang
 des Teams und fällt aus dem Spieler-Duell. Eine Match-Sperre gilt für die nächsten `matches` Matches ab `since` (Standard 1) und läuft danach ab.
 
+### Vergangene Seasons (Archiv)
+
+`season` in `config/leagues.json` benennt die aktuelle Season, `history` listet die früheren (Gruppenphase je Liga,
+VALORANT auf OPL ab Winter 23/24). Sie werden einmalig nur von OPL gecrawlt (`--history-minutes`, Tabelle, Matches,
+Playoffs/Relegation) und danach nie wieder abgefragt (`hist_done:<Liga>` im Cache). Ränge und Rundendaten gibt es dort nicht.
+
+Auf der Seite wählt man die Season oben links. Teams mit mehreren Seasons zeigen ihre Teilnahmen als Links und
+haben den Umschalter *alle Seasons*, der Stats, Map-Pool, Agents und Matches aller Seasons zusammenfasst
+(Dateien `data/s/<Season>/team-<ID>.json` und `data/team-<ID>-all.json`).
+
 ## Bilder und Datenschutz
 
 Teamlogos und Map-Bilder (opleague.pro) sowie Agent-, Waffen- und Rang-Bilder (valorant-api.com) lädt `build.py`

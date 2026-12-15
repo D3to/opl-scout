@@ -139,6 +139,8 @@ def find_brackets(lg):
         seen.add(e["id"])
         tail = e["slug"].split("-", 1)[-1]
         digits = set("".join(re.findall(r"([\d\-]+)Liga", tail)).replace("-", ""))
+        if not digits:   # ältere Seasons: „Playoffs“ = 1. Liga, „Relegation“ = zwischen den Ligen
+            digits = {"1"} if re.search(r"Playoff", tail) else set("123") if re.search(r"Relegation", tail) else set()
         if n in digits:
             found[e["id"]] = e
         try:
@@ -1482,6 +1484,169 @@ def hd_team_agg(tid, match_ids):
     return {"n": n_games, "maps": maps, "players": out_players} if n_games else None
 
 
+def league_history(matches, bmeta):
+    """Verlauf: alle gespielten Matches einer Liga (Gruppenphase + K.-o.), neueste zuerst – für den Reiter „Verlauf“ mit Suche."""
+    history = []
+    for m in matches:
+        if m.get("state") != "closed" or not (m.get("maps") or m.get("result")):
+            continue
+        mp = m.get("maps") or []
+        w1, w2 = sum(x["s1"] > x["s2"] for x in mp), sum(x["s2"] > x["s1"] for x in mp)
+        e = {"id": m["id"], "start": m.get("start"), "t1": m.get("t1"), "t2": m.get("t2"),
+             "score": [w1, w2] if mp else [r.get("val") for r in (m.get("result") or [])][:2],
+             "maps": [{"map": x["map"], "s1": x["s1"], "s2": x["s2"]} for x in mp],
+             "players": sorted({p["name"] for x in mp for p in x.get("players", []) if p.get("name")})}
+        if m["id"] in bmeta:
+            e.update(stage=bmeta[m["id"]]["stage"], bracket=bmeta[m["id"]]["bracket"], wildcard=bmeta[m["id"]]["wildcard"])
+        if any((core.cache.peek(f"hdm:{m['id']}") or {}).get("games") or []):
+            e["hd"] = 1
+        history.append(e)
+    history.sort(key=lambda e: -(e.get("start") or 0))
+    return history
+
+
+def brackets_export(lst, bmatch, vods):
+    """Brackets einer Liga für die Playoff-Ansicht (mit Termin, Format, VODs aus den Match-Details)."""
+    out = []
+    for d, b in lst:
+        rounds = []
+        for r in b["rounds"]:
+            ms = []
+            for x in r["matches"]:
+                m = bmatch.get(x["id"]) or {}
+                ms.append({**x, "start": m.get("start"), "format": m.get("format"), "vods": vods.get(x["id"], []),
+                           "maps": [{"map": mp["map"], "s1": mp["s1"], "s2": mp["s2"]} for mp in m.get("maps", [])],
+                           "title": _bracket_title(r, x)})
+            rounds.append({"key": r["key"], "titles": r["titles"], "matches": ms})
+        entry = {"event": d["event"], "label": d["label"], "url": d["url"], "rounds": rounds}
+        if not rounds:
+            entry["empty"] = True
+            # Gruppenphase läuft schon → ein nicht ausgelostes Turnier vor der Saison (Wildcard) fand nicht statt
+            entry["note"] = ("Hat diese Saison nicht stattgefunden – auf OPL nie ausgelost."
+                             if "Wildcard" in d.get("stage", "") else "Noch nicht ausgelost.")
+        out.append(entry)
+    return out
+
+
+def history_seasons(base):
+    """Vergangene Seasons aus der Config (`history`), jede Liga mit ID und Season-Schlüssel."""
+    return [{"key": x["key"], "label": x["label"],
+             "leagues": [{**lg, "id": league_id(lg["url"]), "season": x["key"]} for lg in x["leagues"]]}
+            for x in base.get("history", [])]
+
+
+HIST_VERSION = 3   # erhöhen, wenn sich das Crawlen ändert → vergangene Seasons einmal neu (Matches bleiben im Cache)
+
+
+def crawl_history(base, deadline):
+    """Vergangene Seasons einmalig crawlen (nur OPL): Tabelle, Matches, Brackets.
+    Eine Liga gilt als fertig, wenn alle Matches geladen und abgeschlossen sind – danach wird sie nie wieder abgefragt."""
+    todo = [lg for x in history_seasons(base) for lg in x["leagues"]
+            if not isinstance(d := core.cache.peek(f"hist_done:{lg['id']}"), dict) or d.get("v", 0) < HIST_VERSION]
+    if not todo:
+        return
+    log(f"Historie: {len(todo)} Ligen offen")
+    for lg in todo:
+        if time.time() > deadline:
+            log("Historie: Zeitbudget erreicht – Rest beim nächsten Lauf")
+            return
+        try:
+            st = core.cache.peek("standing:" + lg["url"]) or core.opl_standings(lg["url"], refresh=True)
+            log(f"Historie {st['title']}: {len(st['teams'])} Teams")
+            crawl_matches(lg, refresh_course=not core.cache.peek("course:" + lg["url"]))
+            course = core.cache.peek("course:" + lg["url"]) or {}
+            ms = [core.cache.peek(f"match:{mid}") for mid in course.get("matches", [])]
+            if ms and all(m and m.get("state") == "closed" for m in ms):
+                core.cache.set(f"hist_done:{lg['id']}", {"t": time.time(), "v": HIST_VERSION})
+            else:
+                log(f"  noch nicht vollständig ({sum(1 for m in ms if m)}/{len(ms)} Matches)")
+        except Exception as e:
+            log(f"Historie {lg['name']} fehlgeschlagen: {e}")
+        core.cache.save()
+
+
+def _league_brackets(lg):
+    """Brackets einer Liga aus dem Cache → (Liste (Eintrag, Bracket), Match-ID → Match, Match-ID → Bracket-Infos)."""
+    lst, bmatch, bmeta = [], {}, {}
+    for d in core.cache.peek(f"league_brackets:{lg['id']}") or []:
+        b = core.cache.peek("bracket:" + d["url"])
+        if not b:
+            continue
+        lst.append((d, b))
+        for r in b["rounds"]:
+            for x in r["matches"]:
+                m = core.cache.peek(f"match:{x['id']}")
+                if m:
+                    bmatch[x["id"]] = m
+                    bmeta[x["id"]] = {"stage": _bracket_title(r, x), "bracket": d["label"], "event": d["event"],
+                                      "wildcard": "Wildcard" in d.get("stage", "") + d["label"], "league": lg["id"]}
+    return lst, bmatch, bmeta
+
+
+def _clean(m):
+    """Ältere OPL-Matches enthalten teils Maps ohne Namen → weglassen."""
+    if all(x.get("map") for x in m.get("maps") or []) and all(v.get("map") for v in m.get("veto") or []):
+        return m
+    return {**m, "maps": [x for x in m.get("maps") or [] if x.get("map")], "veto": [v for v in m.get("veto") or [] if v.get("map")]}
+
+
+def export_history(data, base):
+    """Vergangene Seasons exportieren: Liga-Dateien wie die aktuelle Season (ohne Ränge/Rundendaten),
+    Teamdaten je Season unter data/s/<Season>/team-<ID>.json.
+    → (Seasons für meta.json, Team-ID → [Teilnahmen], Match-Pool für „Alle Seasons“)"""
+    seasons, team_seasons, pool = [], {}, {}
+    for x in history_seasons(base):
+        sdir = data / "s" / x["key"]
+        out_leagues = []
+        for lg in x["leagues"]:
+            st = core.cache.peek("standing:" + lg["url"])
+            if not st:
+                continue
+            gms = [_clean(m) for m in (core.cache.peek(f"match:{mid}") for mid in core.cache.peek(f"league_matches:{lg['id']}") or []) if m]
+            lst, bmatch, bmeta = _league_brackets(lg)
+            bmatch = {k: _clean(m) for k, m in bmatch.items()}
+            ko = [m for mid, m in bmatch.items() if not bmeta[mid]["wildcard"]]
+            meta = league_meta(gms)
+            opl_by_team, paths = {}, {}
+            all_br = lst
+            sdir.mkdir(parents=True, exist_ok=True)
+            for t in st["teams"]:
+                tid = t["id"]
+                wc = [m for mid, m in bmatch.items() if bmeta[mid]["wildcard"] and tid in (m["t1"]["id"], m["t2"]["id"])]
+                opl = opl_by_team[tid] = team_opl(tid, gms + ko, meta)
+                if wc:
+                    opl["matches"] = team_opl(tid, gms + ko + wc, meta)["matches"]   # Match-Liste komplett, Stats ohne Wildcard
+                for e in opl["matches"]:
+                    if e["id"] in bmeta:
+                        e.update({k: v for k, v in bmeta[e["id"]].items() if k != "league"})
+                ps = [{**p, "league": lg["id"]} for p in bracket_paths(tid, all_br)]
+                if ps:
+                    paths[tid] = [{**p, "start": (bmatch.get(p["match"]) or {}).get("start"), "wildcard": bmeta.get(p["match"], {}).get("wildcard", False)} for p in ps]
+                # Kader der Season = alle, die mind. eine Map gespielt haben (meistgespielte zuerst)
+                members = [{"opl_name": p["name"], "riot_id": p["name"] + "#", "position": "Player"}
+                           for p in sorted(opl["players"].values(), key=lambda p: -p["maps"])]
+                (sdir / f"team-{tid}.json").write_text(json.dumps(
+                    {"id": tid, "name": t["name"], "logo": t.get("logo"), "season": x["key"], "league": lg["id"],
+                     "members": members, "stats": {}, "opl": opl, **({"brackets": ps} if ps else {})},
+                    ensure_ascii=False, separators=(",", ":")))
+                team_seasons.setdefault(tid, []).append({"s": x["key"], "l": lg["id"], "rank": t.get("rank"), "group": t.get("group") or "",
+                                                         "name": t["name"]})
+            for m in gms + ko:
+                pool[m["id"]] = m
+            overview = league_overview(gms + ko, opl_by_team, st["teams"])
+            (data / f"league-{lg['id']}.json").write_text(json.dumps(
+                {**st, "id": lg["id"], "name": lg["name"], "season": x["key"], "season_label": x["label"],
+                 "summaries": {}, "overview": overview, "movement": None,
+                 "brackets": brackets_export(lst, bmatch, {}), "paths": paths, "gs_done": True,
+                 "history": league_history(gms + list(bmatch.values()), bmeta), "updated": None},
+                ensure_ascii=False, separators=(",", ":")))
+            out_leagues.append({"id": lg["id"], "name": lg["name"], "url": lg["url"], "title": st["title"], "zones": []})
+        if out_leagues:
+            seasons.append({"key": x["key"], "label": x["label"], "leagues": out_leagues})
+            log(f"Historie {x['label']}: {len(out_leagues)} Ligen exportiert")
+    return seasons, team_seasons, pool
+
+
 def export(out, leagues, region, repo, ref, base_cfg, state=None):
     data = out / "data"
     data.mkdir(parents=True, exist_ok=True)
@@ -1577,24 +1742,7 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
                     if e["id"] in vods:
                         e["vods"] = vods[e["id"]]
         # Brackets dieser Liga für die Playoff-Ansicht (mit Termin, Format, VODs aus den Match-Details)
-        brackets_out = []
-        for d, b in league_brackets.get(lg["id"], []):
-            rounds = []
-            for r in b["rounds"]:
-                ms = []
-                for x in r["matches"]:
-                    m = bmatch.get(x["id"]) or {}
-                    ms.append({**x, "start": m.get("start"), "format": m.get("format"), "vods": vods.get(x["id"], []),
-                               "maps": [{"map": mp["map"], "s1": mp["s1"], "s2": mp["s2"]} for mp in m.get("maps", [])],
-                               "title": _bracket_title(r, x)})
-                rounds.append({"key": r["key"], "titles": r["titles"], "matches": ms})
-            entry = {"event": d["event"], "label": d["label"], "url": d["url"], "rounds": rounds}
-            if not rounds:
-                entry["empty"] = True
-                # Gruppenphase läuft schon → ein nicht ausgelostes Turnier vor der Saison (Wildcard) fand nicht statt
-                entry["note"] = ("Hat diese Saison nicht stattgefunden – auf OPL nie ausgelost."
-                                 if "Wildcard" in d.get("stage", "") else "Noch nicht ausgelost.")
-            brackets_out.append(entry)
+        brackets_out = brackets_export(league_brackets.get(lg["id"], []), bmatch, vods)
         log(f"  {lg['name']}: {len(vods)} Matches mit VOD")
         prev = rank_history(lg, st, gs_by_team)   # Tabelle: nur Gruppenphase
         movement = {"md": prev["md"], "src": prev["src"], "ranks": prev["ranks"]} if prev else None
@@ -1608,23 +1756,8 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
         gms = league_matches[lg["id"]]
         gs_done = bool(gms) and all(m.get("state") == "closed" for m in gms)
         # Verlauf: alle gespielten Matches der Liga (Gruppenphase + K.-o. dieser Liga), für den Reiter „Verlauf“ mit Suche
-        history = []
         ko_all = [m for mid, m in bmatch.items() if bmeta[mid]["league"] == lg["id"]]
-        for m in gms + ko_all:
-            if m.get("state") != "closed" or not (m.get("maps") or m.get("result")):
-                continue
-            mp = m.get("maps") or []
-            w1, w2 = sum(x["s1"] > x["s2"] for x in mp), sum(x["s2"] > x["s1"] for x in mp)
-            e = {"id": m["id"], "start": m.get("start"), "t1": m.get("t1"), "t2": m.get("t2"),
-                 "score": [w1, w2] if mp else [r.get("val") for r in (m.get("result") or [])][:2],
-                 "maps": [{"map": x["map"], "s1": x["s1"], "s2": x["s2"]} for x in mp],
-                 "players": sorted({p["name"] for x in mp for p in x.get("players", []) if p.get("name")})}
-            if m["id"] in bmeta:
-                e.update(stage=bmeta[m["id"]]["stage"], bracket=bmeta[m["id"]]["bracket"], wildcard=bmeta[m["id"]]["wildcard"])
-            if any((core.cache.peek(f"hdm:{m['id']}") or {}).get("games") or []):
-                e["hd"] = 1
-            history.append(e)
-        history.sort(key=lambda e: -(e.get("start") or 0))
+        history = league_history(gms + ko_all, bmeta)
         # Übersicht für das Log/die Zusammenfassung des Laufs: erkannt, gespielt (ohne kampflose Siege/Freilose), mit Rundendaten
         played = [e for e in history if e["maps"]]
         n_hd = sum(1 for e in played if e.get("hd"))
@@ -1688,6 +1821,31 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
         (data / f"team-{tid}.json").write_text(json.dumps(
             {**team, "stats": stats, "opl": gs, **extra}, ensure_ascii=False, separators=(",", ":")))
 
+    # Vergangene Seasons + „Alle Seasons“ je Team (nur Teams mit mehr als einer Season)
+    cur_season = base_cfg.get("season") or {"key": "cur", "label": "Aktuelle Season"}
+    hist_seasons, team_seasons, pool = export_history(data, base_cfg)
+    for lg in leagues:
+        st = core.cache.peek("standing:" + lg["url"]) or {}
+        for t in st.get("teams", []):
+            team_seasons.setdefault(t["id"], []).insert(0, {"s": cur_season["key"], "l": lg["id"], "rank": t.get("rank"),
+                                                            "group": t.get("group") or "", "name": t["name"]})
+        for m in league_matches[lg["id"]]:
+            pool[m["id"]] = m
+    for mid, m in bmatch.items():
+        if not bmeta[mid]["wildcard"]:
+            pool[mid] = m
+    pool_list = list(pool.values())
+    n_all = 0
+    for tid, ss in team_seasons.items():
+        if len(ss) < 2:
+            continue
+        o = team_opl(tid, pool_list)
+        (data / f"team-{tid}-all.json").write_text(json.dumps(
+            {"opl": {k: o[k] for k in ("maps", "players", "matches", "agents", "maps_played", "record")}},
+            ensure_ascii=False, separators=(",", ":")))
+        n_all += 1
+    log(f"Alle Seasons: {n_all} Teams mit mehreren Seasons")
+
     (data / "meta.json").write_text(json.dumps({
         "generated": time.time(),
         "repo": repo, "ref": ref, "region": region,
@@ -1701,6 +1859,8 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
                             time.time() - (core.cache.age("standing:" + lg["url"]) or 0) or 0 for lg in leagues] or [0]),
         "leagues": meta_leagues,
         "team_league": team_league,
+        "seasons": [{**cur_season, "current": True, "leagues": meta_leagues}] + hist_seasons,
+        "team_seasons": team_seasons,
     }, ensure_ascii=False, indent=1))
 
     if state is not None:
@@ -1726,6 +1886,7 @@ def main():
     p.add_argument("--budget-minutes", type=float, default=30, help="max. Zeit für Spieler-Updates")
     p.add_argument("--stats-max-age", type=float, default=50, help="Stats älter als X min neu laden")
     p.add_argument("--export-only", action="store_true")
+    p.add_argument("--history-minutes", type=float, default=0, help="max. Zeit für das einmalige Crawlen vergangener Seasons")
     p.add_argument("--round-requests", type=int, default=0, help="max. HenrikDev-Anfragen für Rundendaten (OPL-Matches als Custom-Games)")
     p.add_argument("--matches-only", action="store_true", help="nur OPL-Matches crawlen (keine API-Anfragen)")
     p.add_argument("--quick", action="store_true",
@@ -1755,6 +1916,11 @@ def main():
             build_templates(base_cfg)
         except Exception as e:
             log(f"Bracket-Vorlagen fehlgeschlagen: {e}")
+    if a.history_minutes > 0 and not a.export_only and not a.skip_opl:
+        try:
+            crawl_history(base_cfg, time.time() + a.history_minutes * 60)
+        except Exception as e:
+            log(f"Historie fehlgeschlagen: {e}")
     if not a.export_only:
         try:
             fetch_youtube(base_cfg)

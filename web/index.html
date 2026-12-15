@@ -832,6 +832,13 @@
   .leagues{display:flex;gap:4px;flex-wrap:wrap}
   .leagues button{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
   .leagues button.active{background:var(--acc);border-color:var(--acc)}
+  .seasonsel{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 4px;font:inherit;font-size:13px;max-width:130px}
+  .archtag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;vertical-align:middle;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}
+  .seasons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  .seasons a{display:inline-flex;gap:6px;align-items:baseline;padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);text-decoration:none;font-size:12.5px}
+  .seasons a:hover{border-color:var(--acc)}
+  .seasons a.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--panel2))}
+  .seasons a .sub{font-size:11.5px}
   .agents{display:flex;gap:3px;align-items:center}
   .agents img{width:26px;height:26px;border-radius:50%;background:var(--panel2)}
   .grp{display:inline-block;min-width:16px;font-size:10px;color:var(--np);font-weight:600}
@@ -891,7 +898,7 @@
   <button id="themebtn" class="ghost" aria-label="Hell/Dunkel umschalten"></button>
   <button id="menubtn" class="mobile-only ghost" aria-label="Menü" aria-expanded="false" aria-controls="menu">☰</button>
   <div id="menu">
-    <div class="leagues" id="leagues"></div>
+    <select id="season" class="seasonsel" title="Season wählen – ältere Seasons als Archiv" aria-label="Season"></select><div class="leagues" id="leagues"></div>
     <div class="urlrow"><input id="url" placeholder="OPLeague Standing-URL"><button id="open" class="ghost">Öffnen</button></div>
     <div class="spacer"></div>
     <div id="datastate"></div>
@@ -1086,17 +1093,39 @@ async function loadMeta(){
   const details = `Ränge: stündlich, nächstes ~${clock(next)}${meta.ranks_updated ? ` · Stand ${short(meta.ranks_updated)}` : ""}`
     + `\nOPL: täglich, nächstes ${nextOpl.toDateString() === new Date().toDateString() ? "" : "morgen "}${clock(nextOpl)}${meta.opl_updated ? ` · Stand ${short(meta.opl_updated)}` : ""}`;
   $("#datastate").innerHTML = lastT ? `<span class="dstate tipel" tabindex="0" data-tip="${esc(details)}"><i class="${lvl}"></i>Stand <b>${esc(short(lastT))}</b></span>` : "";
-  $("#leagues").innerHTML = meta.leagues.map(l => `<button data-id="${esc(l.id)}" title="${esc(l.title)}">${esc(l.name)}</button>`).join("");
+  const S = seasons();
+  $("#season").innerHTML = S.map(x => `<option value="${esc(x.key)}">${esc(x.label)}</option>`).join("");
+  $("#season").style.display = S.length > 1 ? "" : "none";
+  $("#season").onchange = e => { const x = S.find(y => y.key === e.target.value); if(x?.leagues.length) openLeague(x.leagues[0].id); };
+  renderLeagueBtns(S[0]?.key);
+}
+// Seasons: aktuelle zuerst, danach das Archiv (vergangene Seasons, nur OPL-Daten)
+const seasons = () => meta.seasons?.length ? meta.seasons : [{key: "cur", label: "", current: true, leagues: meta.leagues}];
+const allLeagues = () => seasons().flatMap(x => x.leagues.map(l => ({...l, season: x.key, seasonLabel: x.label, past: !x.current})));
+const leagueInfo = id => allLeagues().find(l => l.id === id);
+const seasonLabel = k => seasons().find(x => x.key === k)?.label || k;
+const seasonsOf = tid => meta.team_seasons?.[tid] || [];
+// Liga eines Teams in der gerade geöffneten Season (für Links aus Brackets/Verlauf auf Teamseiten anderer Ligen)
+const teamLeague = id => league?.season ? seasonsOf(id).find(x => x.s === league.season)?.l : meta.team_league?.[id];
+// Teamdatei passend zur geöffneten Liga (Archiv: data/s/<Season>/team-<ID>.json)
+const teamPath = id => league?.season ? `data/s/${league.season}/team-${id}.json?t=${meta.generated}` : `data/team-${id}.json?t=${meta.generated}`;
+function renderLeagueBtns(key){
+  const x = seasons().find(y => y.key === key) || seasons()[0];
+  if(!x) return;
+  $("#season").value = x.key;
+  $("#leagues").innerHTML = x.leagues.map(l => `<button data-id="${esc(l.id)}" title="${esc(l.title)}">${esc(l.name)}</button>`).join("");
   document.querySelectorAll("#leagues button").forEach(b => b.onclick = () => openLeague(b.dataset.id));
 }
 
 async function openLeague(id, keepTeam=false){
-  const lg = meta.leagues.find(l => l.id === id) || meta.leagues[0];
+  const lg = leagueInfo(id) || leagueInfo(meta.leagues[0]?.id);
+  if(lg) renderLeagueBtns(lg.season);
   if(!lg) { $("#teamlist").innerHTML = '<div class="empty">Noch keine Daten – die GitHub Action ist noch nicht gelaufen.</div>'; return; }
   $("#url").value = lg.url;
-  store.set("league", lg.id);
+  if(!lg.past) store.set("league", lg.id);   // Archiv nicht als Startliga merken
   if(!keepTeam) setUrl({l: lg.id}, !!league);
-  $("#curleague").textContent = lg.name;
+  $("#curleague").textContent = lg.past ? `${lg.name} · ${lg.seasonLabel}` : lg.name;
+  document.body.classList.toggle("archive", !!lg.past);
   setMenu(false);
   document.querySelectorAll("#leagues button").forEach(b => b.classList.toggle("active", b.dataset.id === lg.id));
   if(!keepTeam){
@@ -1109,7 +1138,7 @@ async function openLeague(id, keepTeam=false){
     league = await getJSON(`data/league-${lg.id}.json?t=${meta.generated}`);
   }catch(e){ $("#teamlist").innerHTML = `<div class="empty err">${esc(e.message)}</div>`; return; }
   if(DEMO) demoBrackets();
-  $("#title").textContent = league.title;
+  $("#title").innerHTML = esc(league.title) + (lg.past ? `<span class="archtag" title="Vergangene Season: nur OPL-Daten (Tabelle, Matches, Stats) – keine Ränge und Rundendaten">Archiv</span>` : "");
   $("#sort").innerHTML = [["rank","Platz"],["avg", METRICS[metric].label],["name","Teamname"],...dispCols().map(c=>[c, LONG[c]||c])]
     .map(([k,l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("");
   if(![...$("#sort").options].some(o => o.value === sortKey)) sortKey = "rank";
@@ -1288,7 +1317,31 @@ function phases(){
   return {P, any, running, over};
 }
 // Saisonergebnis eines Teams aus Zone + K.-o.-Stand: [Rangfolge, Symbol, Text, Klasse]
+// Archiv: Liga des Teams in der folgenden Season (Zahl), null = nicht mehr angetreten, undefined = keine Folgeseason
+function nextLeagueNo(tid){
+  const S = seasons(), i = S.findIndex(x => x.key === league?.season);
+  if(i <= 0) return undefined;
+  const x = seasonsOf(tid).find(y => y.s === S[i - 1].key);
+  return x ? parseInt(leagueInfo(x.l)?.name) || null : null;
+}
+// Archiv: Ergebnis aus dem Vergleich mit der Folgeseason (Zonen gibt es dort nicht)
+function archiveResult(t, ps){
+  const n = leagueNo(), nx = nextLeagueNo(t.id), next = seasons()[seasons().findIndex(x => x.key === league.season) - 1];
+  const ko = (ps || []).filter(p => !p.wildcard);
+  const po = ko.filter(p => /playoff/i.test(p.label)), rel = ko.filter(p => /relegation/i.test(p.label));
+  const relLast = rel[rel.length - 1], poLast = po[po.length - 1];
+  const nextTxt = nx ? ` – ${next.label} in der ${nx}. Liga` : "";
+  if(n === 1 && poLast?.state === "champion") return [0, "🏆", "Meister", "win", "Playoffs gewonnen" + nextTxt];
+  if(nx === undefined) return null;
+  if(nx === null) return [9, "–", "nicht mehr dabei", "rel", `In der ${next.label} nicht mehr angetreten`];
+  if(nx < n) return [1, "⬆", "Aufstieg", "win", `Aufgestiegen${nextTxt}`];
+  if(nx > n) return rel.length ? [7, "↓", "Abstieg (Rel.)", "down", `Relegation verloren${nextTxt}`] : [8, "✗", "Abstieg", "down", `Abgestiegen${nextTxt}`];
+  if(rel.length) return [4, "⇅", "Relegation ✓", "safe", `Relegation überstanden${nextTxt}`];
+  if(poLast) return [2, "✓", `Playoffs · ${roundName(poLast.round)}`, "po", `Playoffs, ausgeschieden im ${roundName(poLast.round)}${nextTxt}`];
+  return [3, "●", "Klassenerhalt", "safe", `Klassenerhalt${nextTxt}`];
+}
 function seasonResult(t, ps){
+  if(league?.season){ const r = archiveResult(t, ps); if(r) return r; }
   const z = zoneOf(t)?.key, n = leagueNo();
   const p = ps?.[ps.length - 1], st = p?.state, won = st === "qualified" || st === "champion";
   if(p && (st === "next" || st === "waiting")) return [5, "▶", "läuft noch", "live"];
@@ -1449,6 +1502,7 @@ function setSort(k, toggle){
   renderTeams();
 }
 function avgIcon(sm){
+  if(league?.season) return "";   // Archiv: keine Ränge
   const c = sm?.[metric];
   if(!c) return `<span class="nodata" title="${sm ? "Keine Rang-Daten der Spieler" : "Noch nicht geladen"}">?</span>`;
   const of = metric === "top5" ? Math.min(5, sm.core_total) : metric === "core" ? sm.core_total : sm.all_total;
@@ -1464,7 +1518,7 @@ async function loadTeam(id, silent=false){
   const meta_t = league.teams.find(t => t.id === id);
   if(!silent) $("#detail").innerHTML = `<div class="empty"><span class="spin"></span> Lade ${esc(meta_t?.name || "")}…</div>`;
   let team;
-  try{ team = await getJSON(`data/team-${id}.json?t=${meta.generated}`); }
+  try{ team = await withAll(await getJSON(teamPath(id))); }
   catch(e){ $("#detail").innerHTML = `<div class="empty">Für dieses Team liegen noch keine Daten vor.</div>`; return; }
   if(my !== current) return;
   renderTeam(team, meta_t);
@@ -1486,16 +1540,47 @@ function statsFor(team, m){
 }
 
 let wcIncl = store.get("wcIncl") === true;   // Teamseite: Wildcardturnier in die Stats einrechnen (Standard aus)
+let allSeasons = store.get("allSeasons") === true;   // Team-/Spielerseite: Stats aller Seasons zusammen (Standard aus)
+// „Alle Seasons“ nachladen (nur Teams mit mehr als einer Season)
+async function withAll(team){
+  const id = team?.id;
+  if(allSeasons && team && !team._all && seasonsOf(id).length > 1)
+    team._all = await getJSON(`data/team-${id}-all.json?t=${meta.generated}`).catch(() => null);
+  return team;
+}
+const allOn = full => allSeasons && !!full?._all;
+// Teilnahmen des Teams je Season als Links (aktuell geöffnete hervorgehoben)
+function seasonsHtml(full){
+  const ss = seasonsOf(full.id);
+  if(ss.length < 2) return "";
+  return `<div class="seasons" aria-label="Seasons">${ss.map(x => `<a href="${esc(hashOf({l: x.l, t: full.id}))}" class="${x.l === league?.id ? "on" : ""}" title="${esc(x.name)} · ${esc(leagueInfo(x.l)?.title || "")}">${esc(seasonLabel(x.s))}<span class="sub">${esc(leagueInfo(x.l)?.name || "")}${x.group ? " " + esc(x.group) : ""} · Platz ${esc(x.rank || "–")}</span></a>`).join("")}</div>`;
+}
+const allSeasonsToggle = full => seasonsOf(full.id).length > 1 ? `<label class="kotoggle" title="Stats, Map-Pool, Agents und Matches aus allen ${seasonsOf(full.id).length} Seasons dieses Teams zusammen (Gruppenphase, Playoffs, Relegation – ohne Wildcard). Gilt für Team- und Spielerseiten.">
+        <input type="checkbox" id="allseasons"${allOn(full) ? " checked" : ""}> alle Seasons</label>` : "";
+function bindAllSeasons(full, rerender){
+  const el = $("#allseasons");
+  if(el) el.onchange = async e => {
+    allSeasons = e.target.checked; store.set("allSeasons", allSeasons);
+    await withAll(full);
+    const y = $("#detail").scrollTop; rerender(); $("#detail").scrollTop = y;
+  };
+}
 function renderTeam(team, mt){
   const full = team._full || team;
+  const past = !!full.season;   // Archiv-Season: keine Ränge, nur OPL-Stats
+  statSrc = past ? "opl" : store.get("statsrc") === "ranked" ? "ranked" : "opl";
   // Stats = Gruppenphase + Playoffs/Relegation; mit Umschalter zusätzlich das Wildcardturnier (Match-Liste bleibt komplett)
-  if(full.opl_wc && wcIncl) team = {...full, opl: {...full.opl, ...full.opl_wc}, _full: full};
+  if(allOn(full)) team = {...full, opl: full._all.opl, _full: full};
+  else if(full.opl_wc && wcIncl) team = {...full, opl: {...full.opl, ...full.opl_wc}, _full: full};
   else team = full;
   const s = mt?.stats || {};
   const byOpl = (team.opl?.maps_played || 0) > 0;
   // aktiv = mind. ein Ligaspiel; ohne gespielte Ligaspiele zählt die OPL-Rolle
   const act = m => byOpl ? !!oplPlayer(team, m) : isCore(m);
-  const members = [...team.members].sort((a, b) => act(b) - act(a));
+  // alle Seasons: auch Spieler, die nur in anderen Seasons gespielt haben (ohne Riot-ID/Rang)
+  const exMembers = allOn(full) ? Object.values(team.opl?.players || {}).filter(p => !team.members.some(m => oplPlayer(team, m) === p))
+    .sort((a, b) => b.maps - a.maps).map(p => ({opl_name: p.name, riot_id: p.name + "#", position: "Player", _ex: true})) : [];
+  const members = [...team.members, ...exMembers].sort((a, b) => act(b) - act(a));
   const times = [team.updated];
   const elos = [], peaks = [];
   const hasHd = !!team.opl?.hd;
@@ -1503,7 +1588,7 @@ function renderTeam(team, mt){
   const showRoles = !!(roles && (roles.op || roles.entry || roles.planter || roles.odin || roles.deaths));
   const items = members.map((m, idx) => {
     const head = `<td class="c6"><div><span class="pname plink" data-key="${esc(memberKey(team, m))}" title="Spielerprofil öffnen">${esc(m.opl_name)}</span>${banHtml(banOf(team, m))} ${m.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)} ${act(m)?"":"np"}">${esc(m.position)}</span>` : ""}${roleChip(oplPlayer(team, m))}</div>
-      <div class="sub psub">${m.riot_id ? esc(m.riot_id) : "keine Riot-ID hinterlegt"}${statSrc === "opl" && hasHd ? (h => h ? badgeCompact(h.cl, h.mk, h.cs) : "")(hdPlayer(team, oplPlayer(team, m)?.name)) : ""}</div></td>`;
+      <div class="sub psub">${past || m._ex ? "" : m.riot_id ? esc(m.riot_id) : "keine Riot-ID hinterlegt"}${statSrc === "opl" && hasHd ? (h => h ? badgeCompact(h.cl, h.mk, h.cs) : "")(hdPlayer(team, oplPlayer(team, m)?.name)) : ""}</div></td>`;
     const NC = statSrc === "opl" ? (hasHd ? 9 : 7) : 6;          // Anzahl Stat-Spalten je Quelle
     const roleTd = showRoles ? `<td class="c rolecol" data-l="Rolle">${roleIcons(oplPlayer(team, m)?.name, roles) || '<span class="sub">–</span>'}</td>` : "";
     let body = `<td colspan="${NC + 3}" class="nomob"></td>`;
@@ -1513,7 +1598,9 @@ function renderTeam(team, mt){
       const localTag = p?._local ? `<span class="local" title="Mit deinem Key geladen am ${esc(fmtTime(p.updated))}">lokal</span>` : "";
       // Rang + Peak kommen immer aus Ranked (HenrikDev)
       let rankTds;
-      if(!p) rankTds = `<td colspan="2" class="sub c6">Rang noch nicht geladen</td>`;
+      if(past) rankTds = "";
+      else if(m._ex) rankTds = `<td class="c3 sub" data-l="Aktuell">–</td><td class="c3 sub" data-l="Peak">–</td>`;
+      else if(!p) rankTds = `<td colspan="2" class="sub c6">Rang noch nicht geladen</td>`;
       else if(p.error && !p.current) rankTds = `<td colspan="2" class="err c6">${esc(p.error)}</td>`;
       else {
         if(p.updated) times.push(p.updated);
@@ -1550,7 +1637,7 @@ function renderTeam(team, mt){
           <td class="num c2" data-l="Winrate" title="${r.matches||0} Matches">${r.matches ? `${r.winrate}% <span class="sub">(${r.matches})</span>` : n}</td>
           <td class="c2" data-l="Agents">${agentIcons(r.agents)}</td>`;
       }
-      body = rankTds + statTds + `<td class="c6">${link}${localTag}${statSrc !== "opl" && p?.matches_error ? `<div class="err" title="${esc(p.matches_error)}">Matches n/a</div>` : ""}</td>`;
+      body = rankTds + statTds + `<td class="c6">${past || m._ex ? "" : link}${localTag}${statSrc !== "opl" && p?.matches_error ? `<div class="err" title="${esc(p.matches_error)}">Matches n/a</div>` : ""}</td>`;
     }
     return {m, idx, active: act(m), v: sortValues(team, m), html: `<tr class="${act(m)?"":"nonplayer"}${(b => b ? (b.kind === "season" ? " sban" : " mban") : "")(banOf(team, m))}">${head}${roleTd}${body}</tr>`};
   });
@@ -1566,30 +1653,32 @@ function renderTeam(team, mt){
     }
     return a.idx - b.idx;
   });
-  const sepRow = `<tr class="sep"><td colspan="${(statSrc === "opl" ? (hasHd ? 13 : 11) : 10) + (showRoles ? 1 : 0)}">${byOpl ? "Nicht aktiv – kein Ligaspiel in dieser Saison" : "Kein aktiver Spieler (Stand-In, Manager, Coach …)"}</td></tr>`;
+  const sepRow = `<tr class="sep"><td colspan="${(statSrc === "opl" ? (hasHd ? 13 : 11) : 10) + (showRoles ? 1 : 0) - (past ? 2 : 0)}">${byOpl ? "Nicht aktiv – kein Ligaspiel in dieser Saison" : "Kein aktiver Spieler (Stand-In, Manager, Coach …)"}</td></tr>`;
   const rows = items.map((it, i) => (!it.active && (i === 0 || items[i-1].active) ? sepRow : "") + it.html).join("");
 
   const oldest = Math.min(...times.filter(Boolean)), newest = Math.max(...times.filter(Boolean));
   $("#detail").innerHTML = `
-    ${crumbs([{label: team.name || mt?.name}], `${refreshButton(`Ranked-Stand: ${fmtTime(oldest)}${newest - oldest > 300 ? `, teils neuer (bis ${fmtTime(newest)})` : ""}`)}<span id="teamstatus" class="sub"></span>`)}
+    ${crumbs([{label: team.name || mt?.name}], past ? "" : `${refreshButton(`Ranked-Stand: ${fmtTime(oldest)}${newest - oldest > 300 ? `, teils neuer (bis ${fmtTime(newest)})` : ""}`)}<span id="teamstatus" class="sub"></span>`)}
     <div class="th"><img src="${esc(BIGLOGO(mt?.logo))}" alt=""><div><h2>${esc(team.name||mt?.name)}</h2>
       <a href="${esc(mt?.url||"")}" target="_blank" rel="noopener">OPL ↗</a>${cityHtml(mt?.id || team.id)}</div>
-      <div class="avgs${avgPeak ? " peak" : ""}" id="avgs" title="Klicken: zwischen aktuellem Rang und Peak umschalten">
+      <div class="avgs${avgPeak ? " peak" : ""}" id="avgs"${past ? ' style="display:none"' : ""} title="Klicken: zwischen aktuellem Rang und Peak umschalten">
       ${(() => { const L = avgPeak ? peaks : elos;
         return avgBox((avgPeak ? "Peak · " : "") + "Ø Top 5", byOpl ? "Ø der 5 besten Spieler mit Ligaspiel" : "Ø der 5 besten Player + Captain", L.filter(e=>e.core).map(e=>e.elo).sort((a,b)=>b-a).slice(0,5), "", avgPeak); })()}
       </div>${topMapsHtml(team.opl)}</div>
     ${statChips(mt, s, full.brackets)}
+    ${seasonsHtml(full)}
     <div class="sechead"><h3>Spieler ${tip(statSrc === "opl"
       ? `Stats aus allen gespielten Ligamaps auf OPLeague (${(team.opl?.matches||[]).filter(x=>x.maps.length).length} Matches). Rang und Peak aus Ranked (HenrikDev-API).${team.opl?.hd ? " ADR, KAST und Badges aus den Riot-Matchdaten. Gelber Spike = Haupt-Planter, rote Pfeile = Entry-Fragger (meiste Erst-Duelle pro Runde), blaues Fadenkreuz = Operator-Spieler." : ""}`
       : "Stats aus den letzten bis zu 20 Competitive-Matches (HenrikDev-API).")}</h3><div class="shtools">
-      ${full.opl_wc ? `<label class="kotoggle" title="Matches aus dem Wildcardturnier (vor der Saison) in Spieler-Stats, Map-Pool, Agents und Rollen einrechnen (${full.opl_wc.maps_played - full.opl.maps_played} Maps aus ${esc([...new Set(full.opl.matches.filter(m => m.wildcard).map(m => m.bracket))].join(", "))}). Playoffs und Relegation zählen immer.">
+      ${allSeasonsToggle(full)}
+      ${full.opl_wc && !allOn(full) ? `<label class="kotoggle" title="Matches aus dem Wildcardturnier (vor der Saison) in Spieler-Stats, Map-Pool, Agents und Rollen einrechnen (${full.opl_wc.maps_played - full.opl.maps_played} Maps aus ${esc([...new Set(full.opl.matches.filter(m => m.wildcard).map(m => m.bracket))].join(", "))}). Playoffs und Relegation zählen immer.">
         <input type="checkbox" id="wcincl"${wcIncl ? " checked" : ""}> inkl. Wildcard</label>` : ""}
-      <label>Stats <select id="statsrc">
-        <option value="opl">OPL-Liga (diese Saison)</option>
+      <label${past ? ' style="display:none"' : ""}>Stats <select id="statsrc">
+        <option value="opl">${allOn(full) ? "OPL-Liga (alle Seasons)" : "OPL-Liga (diese Saison)"}</option>
         <option value="ranked">Ranked (letzte 20 Spiele)</option>
       </select></label></div></div>
     <div id="players"><table><thead><tr>
-      ${pth("name","Spieler")}${showRoles ? '<th class="c" title="Aus den Rundendaten errechnete Rollen – Legende unter der Tabelle">Rolle</th>' : ""}${pth("rank","Aktueller Rang")}${pth("peak","Peak")}${statSrc === "opl"
+      ${pth("name","Spieler")}${showRoles ? '<th class="c" title="Aus den Rundendaten errechnete Rollen – Legende unter der Tabelle">Rolle</th>' : ""}${past ? "" : pth("rank","Aktueller Rang") + pth("peak","Peak")}${statSrc === "opl"
         ? `${pth("maps","Maps","num")}${pth("acs","ACS","num")}${pth("kd","K/D","num")}${pth("econ","Econ","num","Econ-Rating")}${pth("fb","FB","num","First Bloods")}${pth("wr","WR","num","Anteil gewonnener Maps")}${hasHd ? `${pth("adr","ADR","num","Schaden pro Runde (Rundendaten)")}${pth("kast","KAST","num","Runden mit Kill, Assist, überlebt oder getradet (Rundendaten)")}` : ""}<th>Agents ${tip("% = Anteil seiner Maps")}</th>`
         : `${pth("kd","K/D","num")}${pth("hs","HS%","num")}${pth("adr","ADR","num")}${pth("acs","ACS","num")}${pth("wr","Winrate","num")}<th>Agents</th>`}<th class="resetsort">${playerSort.k ? `<button class="ghost tiny" id="sortreset" title="Zurück zur Standard-Sortierung nach Rollen-Tag">↺ Tag</button>` : ""}</th>
     </tr></thead><tbody>${rows}</tbody></table></div>
@@ -1616,6 +1705,7 @@ function renderTeam(team, mt){
   });
   const sr = $("#sortreset"); if(sr) sr.onclick = () => { playerSort = {k: null, dir: 1}; renderTeam(team, mt); };
   document.querySelectorAll("#detail .plink[data-key]").forEach(el => el.onclick = () => openPlayer(full, mt, el.dataset.key));
+  bindAllSeasons(full, () => renderTeam(full, mt));
   if($("#wcincl")) $("#wcincl").onchange = e => { wcIncl = e.target.checked; store.set("wcIncl", wcIncl); const y = $("#detail").scrollTop, w = window.scrollY; renderTeam(full, mt); $("#detail").scrollTop = y; if(isMobile()) window.scrollTo(0, w); };
   document.querySelectorAll("#detail .brlink[data-br]").forEach(el => el.onclick = () => showBracket(el.dataset.br, true));
   $("#avgs").onclick = () => { avgPeak = !avgPeak; const y = $("#detail").scrollTop, w = window.scrollY; renderTeam(full, mt); $("#detail").scrollTop = y; if(isMobile()) window.scrollTo(0, w); };
@@ -1777,8 +1867,8 @@ function teamLink(id, name){
   id = String(id ?? "");
   if(!id || Number(id) < 0) return esc(name || "");
   if(league?.teams.some(t => t.id === id)) return `<a class="tl" href="#l=${encodeURIComponent(league.id)}&t=${encodeURIComponent(id)}">${esc(name)}</a>`;
-  const lid = meta?.team_league?.[id];
-  return lid ? `<a class="tl" href="#l=${encodeURIComponent(lid)}&t=${encodeURIComponent(id)}" title="Teamseite (${esc(meta.leagues.find(l => l.id === lid)?.name || "andere Liga")})">${esc(name)}</a>` : esc(name || "");
+  const lid = teamLeague(id);
+  return lid ? `<a class="tl" href="#l=${encodeURIComponent(lid)}&t=${encodeURIComponent(id)}" title="Teamseite (${esc(leagueInfo(lid)?.name || "andere Liga")})">${esc(name)}</a>` : esc(name || "");
 }
 function matchesHtml(o){
   const ms = o?.matches || [];
@@ -1888,7 +1978,7 @@ function setUrl(r, push = true){
 async function applyRoute(r){
   routing = true;
   try{
-    const lid = meta.leagues.some(l => l.id === r.l) ? r.l : (league?.id || store.get("league") || meta.leagues[0]?.id);
+    const lid = leagueInfo(r.l) ? r.l : (league?.id || store.get("league") || meta.leagues[0]?.id);
     if(!league || league.id !== lid) await openLeague(lid);
     if(r.t && league.teams.some(t => t.id === r.t)){
       metaShown = false; setSideTab("table");
@@ -1898,7 +1988,7 @@ async function applyRoute(r){
         await openPlayerById(r.t, r.p);
       }else if(r.vs){
         let team;
-        try{ team = await getJSON(`data/team-${r.t}.json?t=${meta.generated}`); }catch(e){ await loadTeam(r.t); showDetail(true, true); return; }
+        try{ team = await getJSON(teamPath(r.t)); }catch(e){ await loadTeam(r.t); showDetail(true, true); return; }
         curTeam = r.t;
         const entry = (team.opl?.matches || []).find(m => m.id === r.m)
           || (team.opl?.matches || []).find(m => m.opp?.id === r.vs && !m.maps.length && m.state !== "closed") || null;
@@ -1966,7 +2056,7 @@ async function openPlayerById(tid, key){
   const my = ++current;
   $("#detail").innerHTML = '<div class="empty"><span class="spin"></span> Lade Spieler…</div>';
   let team;
-  try{ team = await getJSON(`data/team-${tid}.json?t=${meta.generated}`); }
+  try{ team = await withAll(await getJSON(teamPath(tid))); }
   catch(e){ $("#detail").innerHTML = '<div class="empty err">Für dieses Team liegen keine Daten vor.</div>'; return; }
   if(my !== current) return;
   openPlayer(team, league.teams.find(t => t.id === String(tid)), key);
@@ -2073,8 +2163,9 @@ function renderPlayer(team, mt, key){
   const full = team._full || team;
   const findP = P => P[key] || Object.values(P).find(p => p.name.toLowerCase() === key) || null;
   const wcMaps = full.opl_wc ? (findP(full.opl_wc.players || {})?.maps || 0) - (findP(full.opl?.players || {})?.maps || 0) : 0;
-  const wcOn = wcMaps > 0 && wcIncl;
-  team = wcOn ? {...full, opl: {...full.opl, ...full.opl_wc}, _full: full} : full;
+  const aOn = allOn(full);
+  const wcOn = wcMaps > 0 && wcIncl && !aOn;
+  team = aOn ? {...full, opl: full._all.opl, _full: full} : wcOn ? {...full, opl: {...full.opl, ...full.opl_wc}, _full: full} : full;
   const wcIds = new Set((full.opl?.matches || []).filter(x => x.wildcard).map(x => String(x.id)));
   const P = team.opl?.players || {};
   const agg = P[key] || Object.values(P).find(p => p.name.toLowerCase() === key) || null;
@@ -2098,7 +2189,7 @@ function renderPlayer(team, mt, key){
     return `<div class="kpi" title="${esc(t2)}"><div class="v ${cls}">${v}</div><div class="l">${l}</div>${rk ? (rk.short ? `<div class="rk" title="In der Bestenliste zählen nur Spieler mit mind. ${rk.min} Maps">kein Rang (${rk.maps}/${rk.min} Maps)</div>`
     : `<div class="rk${rk.rank <= 3 ? " top" : ""}" title="Platz in der Bestenliste unter ${rk.of} Spielern mit mind. ${rk.min} Maps">#${rk.rank} von ${rk.of}</div>`) : ""}</div>`; };
   // Bestenliste zählt ohne Wildcard – mit eingerechneten Wildcard-Maps wäre der Platz nicht vergleichbar
-  const lr = k => agg && !wcOn ? leagueRank(agg.name, team.id, k) : null;
+  const lr = k => agg && !wcOn && !aOn ? leagueRank(agg.name, team.id, k) : null;
 
   // OPL-Kennzahlen
   const n = agg?.maps || 0;
@@ -2146,19 +2237,20 @@ function renderPlayer(team, mt, key){
     <div class="phead"><img class="tlogo" src="${esc(BIGLOGO(mt?.logo))}" alt="" onerror="this.remove()"><div>
       <h2>${esc(name)}${roleChip(agg)}${banHtml(banOf(team, m))}</h2>
       <div class="sub">${m?.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)}">${esc(m.position)}</span> · ` : ""}<span class="tlink" data-team="${esc(team.id)}">${esc(teamName)}</span>${mt?.rank ? ` · Platz ${esc(mt.rank)}` : ""}
-        ${m?.riot_id ? ` · ${esc(m.riot_id)} · <a href="https://tracker.gg/valorant/profile/riot/${encodeURIComponent(m.riot_id)}/overview" target="_blank" rel="noopener">tracker.gg ↗</a>` : ""}</div></div></div>
+        ${m?.riot_id && !full.season ? ` · ${esc(m.riot_id)} · <a href="https://tracker.gg/valorant/profile/riot/${encodeURIComponent(m.riot_id)}/overview" target="_blank" rel="noopener">tracker.gg ↗</a>` : ""}</div></div></div>
 
     ${isMyPlayer(team.id, key) ? myProfileHtml(team, agg, hp, hist, lr) : ""}
-    <div class="sechead"><h3>Ranked ${tip(`Letzte ${rec?.matches || 20} Competitive-Matches${st?.updated ? ` · Stand ${fmtTime(st.updated)}` : ""}`)}</h3></div>
+    ${full.season || (!m && !st) ? "" : `<div class="sechead"><h3>Ranked ${tip(`Letzte ${rec?.matches || 20} Competitive-Matches${st?.updated ? ` · Stand ${fmtTime(st.updated)}` : ""}`)}</h3></div>
     ${st && (st.current || st.peak) ? `<div class="kpis">
       <div class="kpi wide"><div class="l">Aktuell</div>${rankCell(c, rr)}</div>
       <div class="kpi wide"><div class="l">Peak</div>${rankCell(st.peak, st.peak?.season ? ` <span class="sub">(${esc(st.peak.season)})</span>` : "")}</div>
       ${rec?.matches ? `${kpi(rec.kd, "K/D Ranked")}${kpi(rec.hs + "%", "HS%")}${kpi(rec.adr, "ADR")}${kpi(rec.acs, "ACS Ranked")}${kpi(rec.winrate + "%", "Winrate", null, `${rec.wins} von ${rec.matches} Matches`)}` : ""}
     </div>`
-      : `<p class="sub">${m?.riot_id ? "Rang noch nicht geladen." : "Keine Riot-ID hinterlegt."}</p>`}
+      : `<p class="sub">${m?.riot_id ? "Rang noch nicht geladen." : "Keine Riot-ID hinterlegt."}</p>`}`}
 
     <div class="sechead"><h3>Liga-Stats ${tip(`Inkl. Playoffs und Relegation. „#5 von 107“ = Platz in der Bestenliste${wcMaps ? " (ohne Wildcard)" : ""}.`)}</h3>
-      ${wcMaps ? `<div class="shtools"><label class="kotoggle" title="${wcMaps} Maps aus dem Wildcardturnier (vor der Saison) in Stats, Form, Agents, Maps und Verlauf einrechnen. Gilt auch für die Teamseite.">
+      ${allSeasonsToggle(full) ? `<div class="shtools">${allSeasonsToggle(full)}</div>` : ""}
+      ${wcMaps && !aOn ? `<div class="shtools"><label class="kotoggle" title="${wcMaps} Maps aus dem Wildcardturnier (vor der Saison) in Stats, Form, Agents, Maps und Verlauf einrechnen. Gilt auch für die Teamseite.">
         <input type="checkbox" id="wcincl"${wcOn ? " checked" : ""}> inkl. Wildcard</label></div>` : ""}</div>
     ${oplKpis}
     ${hdKpis}
@@ -2169,6 +2261,7 @@ function renderPlayer(team, mt, key){
     <div class="lbwrap"><table class="lbtable hist"><thead><tr><th>Datum</th><th>Gegner</th><th>Map</th><th>Agent</th><th class="num">Score</th><th class="num">K/D/A</th><th class="num">ACS</th>${hp ? '<th class="num" title="Schaden pro Runde">ADR</th><th class="num opt">KAST</th>' : ""}<th class="num opt">FB</th><th class="num opt">Econ</th></tr></thead>
       <tbody>${histRows}</tbody></table></div>` : ""}`;
   $("#back").onclick = () => showDetail(false);
+  bindAllSeasons(full, () => renderPlayer(full, mt, key));
   if($("#wcincl")) $("#wcincl").onchange = e => { wcIncl = e.target.checked; store.set("wcIncl", wcIncl); const y = $("#detail").scrollTop; renderPlayer(full, mt, key); $("#detail").scrollTop = y; };
   document.querySelectorAll(".fmetric button").forEach(b => b.onclick = () => {
     formMetric = b.dataset.fm; store.set("formMetric", formMetric);
@@ -2499,10 +2592,10 @@ function bracketCard(x){
     const tbd = !t.name || t.name === "TBD" || t.id === "0";
     const pseudo = !tbd && Number(t.id) < 0;   // „Default Win“, Freilos o. Ä.
     const win = t.cls.includes("winner"), lose = t.cls.includes("loser"), q = t.score === "Q";
-    const other = meta.team_league?.[t.id];   // Team einer anderen Liga → dessen Teamseite in der App
+    const other = teamLeague(t.id);   // Team einer anderen Liga → dessen Teamseite in der App
     const name = tbd ? '<span class="sub">offen</span>' : pseudo ? `<span class="sub">${esc(t.name)}</span>` : inLeague(t.id)
       ? `<span class="tlink" data-team="${esc(t.id)}">${esc(t.name)}</span>`
-      : other ? `<a class="tlink2" href="#l=${encodeURIComponent(other)}&t=${encodeURIComponent(t.id)}" title="Teamseite (${esc(meta.leagues.find(l => l.id === other)?.name || "andere Liga")})">${esc(t.name)}</a>`
+      : other ? `<a class="tlink2" href="#l=${encodeURIComponent(other)}&t=${encodeURIComponent(t.id)}" title="Teamseite (${esc(leagueInfo(other)?.name || "andere Liga")})">${esc(t.name)}</a>`
       : `<a href="https://www.opleague.pro/team/${esc(t.id)}" target="_blank" rel="noopener" title="Team in keiner der Ligen – OPL-Profil">${esc(t.name)} ↗</a>`;
     const sc = q ? '<span class="bq" title="qualifiziert">Q</span>' : t.score != null && t.score !== "" && !["N", "-"].includes(String(t.score)) ? esc(t.score) : "";
     return `<div class="bt${win ? " win" : ""}${lose ? " lose" : ""}" data-tid="${esc(tbd ? "" : t.id)}">
@@ -2512,7 +2605,7 @@ function bracketCard(x){
   const maps = (x.maps || []).map(m => `${esc(cap(m.map))} ${m.s1}:${m.s2}`).join(" · ");
   return `<div class="bcard${done ? "" : " open"}" data-mid="${esc(x.id)}">${rows}
     <div class="bfoot"><span class="sub">${esc(date)}${x.format ? ` · ${esc((/BO\d/i.exec(x.format) || [""])[0])}` : ""}</span>
-      ${done && (x.maps || []).length && x.teams.some(t => inLeague(t.id) || meta.team_league?.[t.id]) ? (t => `<button class="ghost tiny mdetail" data-tid="${esc(t.id)}" data-mid="${esc(x.id)}" data-lg="${esc(inLeague(t.id) ? league.id : meta.team_league[t.id])}" title="Match-Übersicht mit Scoreboard und Rundenverlauf">Details</button>`)(x.teams.find(t => inLeague(t.id)) || x.teams.find(t => meta.team_league?.[t.id])) : ""}
+      ${done && (x.maps || []).length && x.teams.some(t => inLeague(t.id) || teamLeague(t.id)) ? (t => `<button class="ghost tiny mdetail" data-tid="${esc(t.id)}" data-mid="${esc(x.id)}" data-lg="${esc(inLeague(t.id) ? league.id : teamLeague(t.id))}" title="Match-Übersicht mit Scoreboard und Rundenverlauf">Details</button>`)(x.teams.find(t => inLeague(t.id)) || x.teams.find(t => teamLeague(t.id))) : ""}
       ${vodLinks(x)}${!done && both ? `<button class="tiny prepbtn2" data-a="${esc(x.teams[0].id)}" data-b="${esc(x.teams[1].id)}" data-mid="${esc(x.id)}">Vorbereiten</button>` : ""}
       <a class="sub" href="https://www.opleague.pro/match/${esc(x.id)}" target="_blank" rel="noopener">OPL ↗</a></div>
     ${maps ? `<div class="bmaps sub">${maps}</div>` : ""}</div>`;
@@ -2564,7 +2657,7 @@ function renderBracket(b){
     el.onmouseleave = () => document.querySelectorAll(".bt.hl, .bcard.hl").forEach(x => x.classList.remove("hl"));
   });
   document.querySelectorAll(".prepbtn2").forEach(btn => btn.onclick = async () => {
-    const A = await getJSON(`data/team-${btn.dataset.a}.json?t=${meta.generated}`);
+    const A = await getJSON(teamPath(btn.dataset.a));
     curTeam = btn.dataset.a;
     openPrep(A, league.teams.find(t => t.id === btn.dataset.a), btn.dataset.b, (A.opl?.matches || []).find(m => m.id === btn.dataset.mid) || null);
   });
@@ -2809,7 +2902,7 @@ async function openPrep(teamA, mtA, oppId, matchEntry = null){
   setUrl({l: league.id, t: String(teamA.id), vs: String(oppId), m: matchEntry?.id});
   $("#detail").innerHTML = '<div class="empty"><span class="spin"></span> Lade Gegner…</div>';
   let teamB;
-  try{ teamB = await getJSON(`data/team-${oppId}.json?t=${meta.generated}`); }
+  try{ teamB = await getJSON(teamPath(oppId)); }
   catch(e){ $("#detail").innerHTML = `<div class="empty err">Für den Gegner liegen keine Daten vor.</div>`; return; }
   if(my !== current) return;
   const mtB = league.teams.find(t => t.id === String(oppId)) || {name: teamB.name};
@@ -3263,7 +3356,7 @@ async function openMatchById(tid, mid){
   const my = ++current;
   $("#detail").innerHTML = '<div class="empty"><span class="spin"></span> Lade Match…</div>';
   let A;
-  try{ A = await getJSON(`data/team-${tid}.json?t=${meta.generated}`); }catch(e){ $("#detail").innerHTML = '<div class="empty err">Keine Daten zu diesem Team.</div>'; return; }
+  try{ A = await getJSON(teamPath(tid)); }catch(e){ $("#detail").innerHTML = '<div class="empty err">Keine Daten zu diesem Team.</div>'; return; }
   if(my !== current) return;
   await openMatch(A, league.teams.find(t => t.id === String(tid)), mid, my);
 }
@@ -3275,7 +3368,7 @@ async function openMatch(A, mtA, mid, my = ++current){
   if(!m){ $("#detail").innerHTML = '<div class="empty">Match nicht gefunden.</div>'; return; }
   let B = null, H = null;
   await Promise.all([
-    m.opp?.id && Number(m.opp.id) > 0 ? getJSON(`data/team-${m.opp.id}.json?t=${meta.generated}`).then(x => B = x).catch(() => {}) : null,
+    m.opp?.id && Number(m.opp.id) > 0 ? getJSON(teamPath(m.opp.id)).then(x => B = x).catch(() => {}) : null,
     m.hd ? getJSON(`data/match-${m.id}.json?t=${meta.generated}`).then(x => H = x).catch(() => {}) : null]);
   if(my !== current) return;
   renderMatch(A, mtA, B, m, H);
@@ -3675,7 +3768,7 @@ function drawHistory(){
   document.querySelectorAll("#histlist .hrow2").forEach(el => el.onclick = () => {
     const tid = league.teams.some(t => t.id === el.dataset.t1) ? el.dataset.t1 : league.teams.some(t => t.id === el.dataset.t2) ? el.dataset.t2 : null;
     if(tid) openMatchById(tid, el.dataset.mid);
-    else { const o = meta.team_league?.[el.dataset.t1] ? el.dataset.t1 : el.dataset.t2; if(meta.team_league?.[o]) location.hash = hashOf({l: meta.team_league[o], t: o, mt: el.dataset.mid}); }
+    else { const o = teamLeague(el.dataset.t1) ? el.dataset.t1 : el.dataset.t2; if(teamLeague(o)) location.hash = hashOf({l: teamLeague(o), t: o, mt: el.dataset.mid}); }
   });
 }
 

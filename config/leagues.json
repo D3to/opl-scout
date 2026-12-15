@@ -87,5 +87,107 @@
       "yRbuc0JEVAs"
     ]
   },
-  "bracket_template": "https://www.opleague.pro/event/8060-UniligaVALORANTSommerseason2026-Playoffs-Playoffs1Liga/course"
+  "bracket_template": "https://www.opleague.pro/event/8060-UniligaVALORANTSommerseason2026-Playoffs-Playoffs1Liga/course",
+  "season": {
+    "key": "w26",
+    "label": "Winter 26/27"
+  },
+  "history": [
+    {
+      "key": "s26",
+      "label": "Sommer 2026",
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "url": "https://www.opleague.pro/event/7614-UniligaVALORANTSommerseason2026-Gruppenphase-Liga1/standing"
+        },
+        {
+          "name": "2. Liga",
+          "url": "https://www.opleague.pro/event/7615-UniligaVALORANTSommerseason2026-Gruppenphase-Liga2/standing"
+        },
+        {
+          "name": "3. Liga",
+          "url": "https://www.opleague.pro/event/7616-UniligaVALORANTSommerseason2026-Gruppenphase-Liga3/standing"
+        }
+      ]
+    },
+    {
+      "key": "w25",
+      "label": "Winter 25/26",
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "url": "https://www.opleague.pro/event/6694-UniligaVALORANTWinter2025-Gruppenphase-1Liga/standing"
+        },
+        {
+          "name": "2. Liga",
+          "url": "https://www.opleague.pro/event/6695-UniligaVALORANTWinter2025-Gruppenphase-2Liga/standing"
+        },
+        {
+          "name": "3. Liga",
+          "url": "https://www.opleague.pro/event/6696-UniligaVALORANTWinter2025-Gruppenphase-3Liga/standing"
+        }
+      ]
+    },
+    {
+      "key": "s25",
+      "label": "Sommer 2025",
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "url": "https://www.opleague.pro/event/5739-UniligaVALORANTSommerseason2025-Liga1/standing"
+        },
+        {
+          "name": "2. Liga",
+          "url": "https://www.opleague.pro/event/5740-UniligaVALORANTSommerseason2025-Liga2/standing"
+        },
+        {
+          "name": "3. Liga",
+          "url": "https://www.opleague.pro/event/5741-UniligaVALORANTSommerseason2025-Liga3/standing"
+        }
+      ]
+    },
+    {
+      "key": "w24",
+      "label": "Winter 24/25",
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "url": "https://www.opleague.pro/event/4921-UniligaVALORANTWinter202425-Liga1/standing"
+        },
+        {
+          "name": "2. Liga",
+          "url": "https://www.opleague.pro/event/4923-UniligaVALORANTWinter202425-Liga2/standing"
+        }
+      ]
+    },
+    {
+      "key": "s24",
+      "label": "Sommer 2024",
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "url": "https://www.opleague.pro/event/3905-UniligaVALORANTSommer2024-Liga1/standing"
+        },
+        {
+          "name": "2. Liga",
+          "url": "https://www.opleague.pro/event/3906-UniligaVALORANTSommer2024-Liga2/standing"
+        }
+      ]
+    },
+    {
+      "key": "w23",
+      "label": "Winter 23/24",
+      "leagues": [
+        {
+          "name": "1. Liga",
+          "url": "https://www.opleague.pro/event/3012-UniligaVALORANTWinter2324-Liga1/standing"
+        },
+        {
+          "name": "2. Liga",
+          "url": "https://www.opleague.pro/event/3036-UniligaVALORANTWinter2324-Liga2/standing"
+        }
+      ]
+    }
+  ]
 }
