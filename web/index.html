@@ -422,6 +422,17 @@
   .bt.win .bn{font-weight:600} .bt.win .bs{color:var(--good)} .bt.lose{opacity:.55}
   .bt.hl{background:color-mix(in srgb, var(--acc) 15%, transparent);opacity:1}
   .bcard.tpl{border-style:dashed}
+  .bwrap{position:relative}
+  .bracket{position:relative}
+  .bracket .bcol{position:relative;z-index:1}
+  .blines,.bxlines{position:absolute;top:0;left:0;pointer-events:none}
+  .blines path{fill:none;stroke:var(--line);stroke-width:1.5}
+  .blines path.hl{stroke:var(--acc);stroke-width:2}
+  .bxlines{z-index:2}
+  .bxlines path{fill:none;stroke:var(--link);stroke-width:2;stroke-dasharray:6 4}
+  .bxlines path.win{stroke:var(--acc);stroke-dasharray:none}
+  .bxlines circle{fill:var(--link)} .bxlines circle.win{fill:var(--acc)}
+  .bcard.xhl{border-color:var(--link)}
   .bempty{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:16px 18px;margin-top:10px}
   .bempty .bei{font-size:26px} .btabs button.off{opacity:.65}
   .bt .seed{font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:0 4px;white-space:nowrap}
@@ -2612,6 +2623,108 @@ function bracketCard(x){
       <a class="sub" href="https://www.opleague.pro/match/${esc(x.id)}" target="_blank" rel="noopener">OPL ↗</a></div>
     ${maps ? `<div class="bmaps sub">${maps}</div>` : ""}</div>`;
 }
+// Verbindungslinien im Bracket: Sieger-Wege als feste Linien je Bracket, beim Hover über ein Match zusätzlich
+// die Wege zwischen Upper und Lower Bracket (Verlierer fällt ins LB, LB-Sieger ins Grand Final)
+let bracketRO = null;
+function bracketLines(b){
+  const byId = {};
+  (b.rounds || []).forEach(r => r.matches.forEach(m => { byId[m.id] = m; }));
+  const wrap = $("#detail .bwrap"); if(!wrap) return;
+  const brs = [...wrap.querySelectorAll(".bracket")];
+  const NS = "http://www.w3.org/2000/svg";
+  const cardOf = id => wrap.querySelector(`.bcard[data-mid="${CSS.escape(String(id))}"]`);
+  const pos = (el, ref, scroll) => { const r = el.getBoundingClientRect(), o = ref.getBoundingClientRect();
+    return {l: r.left - o.left + (scroll ? ref.scrollLeft : 0), r: r.right - o.left + (scroll ? ref.scrollLeft : 0),
+            t: r.top - o.top + (scroll ? ref.scrollTop : 0), m: (r.top + r.bottom) / 2 - o.top + (scroll ? ref.scrollTop : 0)}; };
+  const draw = () => brs.forEach(br => {
+    br.querySelector(":scope > svg.blines")?.remove();
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "blines"); svg.setAttribute("width", br.scrollWidth); svg.setAttribute("height", br.scrollHeight);
+    br.querySelectorAll(".bcard[data-mid]").forEach(c => (byId[c.dataset.mid]?.winner || []).forEach(to => {
+      const tc = br.querySelector(`.bcard[data-mid="${CSS.escape(String(to))}"]`); if(!tc) return;
+      const a = pos(c, br, true), z = pos(tc, br, true);
+      if(z.l <= a.r) return;
+      const mx = Math.round((a.r + z.l) / 2);
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", `M${a.r} ${a.m} H${mx} V${z.m} H${z.l}`);
+      p.dataset.from = c.dataset.mid; p.dataset.to = String(to);
+      svg.appendChild(p);
+    }));
+    br.prepend(svg);
+  });
+  draw();
+  bracketRO?.disconnect();
+  bracketRO = new ResizeObserver(() => requestAnimationFrame(draw));
+  brs.forEach(br => bracketRO.observe(br));
+
+  const xs = wrap.querySelector("svg.bxlines");
+  const same = (a, z) => a.closest(".bracket") === z.closest(".bracket");
+  const clear = () => {
+    xs.innerHTML = "";
+    wrap.querySelectorAll(".blines path.hl").forEach(p => p.classList.remove("hl"));
+    wrap.querySelectorAll(".bcard.xhl").forEach(c => c.classList.remove("xhl"));
+  };
+  // Linie zwischen zwei Matches in verschiedenen Brackets: durch die Lücke rechts neben dem Quell-Match nach unten/oben,
+  // dann links ans Ziel (oder von oben, falls es weiter links steht)
+  const xline = (fc, tc, win) => {
+    const a = pos(fc, wrap), z = pos(tc, wrap);
+    const gx = a.r + 7, zc = (z.l + z.r) / 2;
+    const right = z.l >= gx, ex = right ? z.l : zc, ey = right ? z.m : (z.t < a.t ? z.t + tc.offsetHeight : z.t);
+    const d = right ? `M${a.r} ${a.m} H${gx} V${ey} H${ex}`
+      : `M${a.r} ${a.m} H${gx} V${ey + (z.t < a.t ? 10 : -10)} H${ex} V${ey}`;
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    const dot = document.createElementNS(NS, "circle");
+    dot.setAttribute("cx", ex); dot.setAttribute("cy", ey); dot.setAttribute("r", 3.5);
+    if(win){ p.setAttribute("class", "win"); dot.setAttribute("class", "win"); }
+    xs.append(p, dot);
+  };
+  const hlPath = (f, t) => wrap.querySelectorAll(`.blines path[data-from="${CSS.escape(f)}"][data-to="${CSS.escape(t)}"]`).forEach(p => p.classList.add("hl"));
+  // offenes Match: wohin Sieger und Verlierer gehen bzw. woher die Teilnehmer kommen
+  const showMatch = card => {
+    const id = card.dataset.mid, m = byId[id] || {};
+    wrap.querySelectorAll(`.blines path[data-from="${CSS.escape(id)}"], .blines path[data-to="${CSS.escape(id)}"]`).forEach(p => p.classList.add("hl"));
+    const links = [];   // [von, nach, Sieger-Weg?] – nur Wege, die das Bracket wechseln
+    (m.loser || []).forEach(to => links.push([id, String(to), false]));
+    (m.winner || []).forEach(to => links.push([id, String(to), true]));
+    Object.values(byId).forEach(o => {
+      if((o.loser || []).map(String).includes(id)) links.push([String(o.id), id, false]);
+      if((o.winner || []).map(String).includes(id)) links.push([String(o.id), id, true]);
+    });
+    links.forEach(([f, t, win]) => {
+      const fc = cardOf(f), tc = cardOf(t);
+      if(!fc || !tc || same(fc, tc)) return;
+      (fc === card ? tc : fc).classList.add("xhl");
+      xline(fc, tc, win);
+    });
+  };
+  // gespieltes Match: Weg des Teams durch das ganze Turnier
+  const showTeam = tid => {
+    const cards = [...wrap.querySelectorAll(".bcard[data-mid]")].filter(c => c.querySelector(`.bt[data-tid="${CSS.escape(tid)}"]`));
+    const t0 = c => byId[c.dataset.mid]?.start ?? Infinity;
+    cards.sort((a, z) => t0(a) - t0(z) || (a.compareDocumentPosition(z) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    cards.forEach(c => c.classList.add("xhl"));
+    cards.slice(1).forEach((tc, i) => {
+      const fc = cards[i], won = !fc.querySelector(`.bt[data-tid="${CSS.escape(tid)}"]`)?.classList.contains("lose");
+      if(same(fc, tc) && wrap.querySelector(`.blines path[data-from="${CSS.escape(fc.dataset.mid)}"][data-to="${CSS.escape(tc.dataset.mid)}"]`)) hlPath(fc.dataset.mid, tc.dataset.mid);
+      else xline(fc, tc, won);
+    });
+  };
+  // Hover bleibt stehen, bis ein anderes Match/Team berührt oder die Fläche verlassen wird (Ziel liegt oft weit unten)
+  let shown = "";
+  wrap.addEventListener("mouseover", e => {
+    const card = e.target.closest(".bcard[data-mid]"); if(!card) return;
+    const row = e.target.closest(".bt[data-tid]"), tid = row?.dataset.tid;
+    const played = !card.classList.contains("open") && tid;
+    const key = played ? "t:" + tid : "m:" + card.dataset.mid;
+    if(key === shown) return;
+    clear(); shown = key;
+    xs.setAttribute("width", wrap.clientWidth); xs.setAttribute("height", wrap.clientHeight);
+    played ? showTeam(tid) : showMatch(card);
+  });
+  wrap.addEventListener("mouseleave", () => { clear(); shown = ""; });
+  brs.forEach(br => br.addEventListener("scroll", () => { clear(); shown = ""; }));
+}
 function renderBracket(b){
   // nicht mehr erreichbare Matches weglassen: Runden hinter einer Qualifikation (beide Seiten „N“ / noch offen).
   // Matches mit „Q“ (Qualifikation erreicht) bleiben sichtbar.
@@ -2636,8 +2749,11 @@ function renderBracket(b){
     ${b.template ? `<p class="tplnote">Prognose nach aktueller Tabelle, Aufbau wie in der ${esc(b.source)}. Wird ersetzt, sobald OPL das Event anlegt.</p>` : ""}
     ${b.empty ? `<div class="bempty"><div class="bei">🚫</div><div><b>${esc(b.note || "Noch nicht ausgelost.")}</b>
       <div class="sub">Auf OPL angelegt, aber ohne Auslosung und Matches.</div></div></div>` : ""}
-    ${ub.length ? `<div class="sechead"><h3>Upper Bracket ${tip("Hover zeigt den Weg eines Teams, Klick öffnet die Teamseite.")}</h3></div><div class="bracket">${ub.map(col).join("")}${lb.length ? tail(total - ub.length) : ""}</div>` : ""}
-    ${lb.length ? `<div class="sechead"><h3>Lower Bracket</h3></div><div class="bracket">${spacer}${lb.map(col).join("")}${tail(total - shift - lb.length)}</div>` : ""}`;
+    <div class="bwrap">
+    ${ub.length ? `<div class="sechead"><h3>Upper Bracket ${tip("Linien verbinden ein Match mit dem Match des Siegers. Hover über ein Team in einem gespielten Match zeigt seinen Weg durchs Turnier, Hover über ein offenes Match, wohin Sieger und Verlierer gehen (gestrichelt = Verlierer). Klick auf ein Team öffnet die Teamseite.")}</h3></div><div class="bracket">${ub.map(col).join("")}${lb.length ? tail(total - ub.length) : ""}</div>` : ""}
+    ${lb.length ? `<div class="sechead"><h3>Lower Bracket</h3></div><div class="bracket">${spacer}${lb.map(col).join("")}${tail(total - shift - lb.length)}</div>` : ""}
+    <svg class="bxlines" width="0" height="0"></svg></div>`;
+  bracketLines(b);
   // beide Brackets gemeinsam seitlich scrollen, damit die Runden übereinander bleiben
   const scs = [...document.querySelectorAll("#detail .bracket")];
   let syncing = false;
