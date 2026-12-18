@@ -639,6 +639,9 @@
   .pcell .pname{overflow:hidden;text-overflow:ellipsis;min-width:40px;flex:0 1 auto}
   .pbadges{display:flex;flex-wrap:nowrap;gap:3px;flex:none}
   #players .psub{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  /* meistgespielter Agent als Hintergrund der Spielerkarte (Desktop: hinter der Namenszelle, Handy: hinter der ganzen Karte) */
+  #players tr.agbg td:first-child{background-image:linear-gradient(90deg,var(--panel) 35%,color-mix(in srgb,var(--panel) 45%,transparent)),var(--agbg);
+    background-repeat:no-repeat;background-position:0 0,right -14px top 18%;background-size:100% 100%,auto 150px}
   #players .pbadges{display:inline-flex} #players .pbadge{line-height:13px;font-size:9.5px}
 
   .buyc{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600}
@@ -775,10 +778,15 @@
     #players{background:none;overflow:visible}
     #players table,#players tbody{display:block}
     #players thead{display:none}
-    #players tr{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+    #players tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+    #players tr.agbg{background-image:linear-gradient(100deg,var(--panel) 42%,color-mix(in srgb,var(--panel) 50%,transparent)),var(--agbg);
+      background-repeat:no-repeat;background-position:0 0,right -36px top -4px;background-size:100% 100%,auto 230px}
+    #players tr.agbg td:first-child{background-image:none}
     #players td{display:block;border:0 !important;padding:0;white-space:normal;text-align:left;min-width:0}
     #players td[data-l]::before{content:attr(data-l);display:block;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:2px}
-    #players .c6{grid-column:span 6} #players .c3{grid-column:span 3} #players .c2{grid-column:span 2}
+    #players .c6{grid-column:span 12} #players .c3{grid-column:span 6} #players .c2{grid-column:span 4} #players tr.hd .c2{grid-column:span 3}
+    #players .rolecol{grid-column:span 12;display:flex;align-items:center;gap:8px;min-height:18px} #players .rolecol::before{display:inline !important;margin:0 !important}
+    #players .rank > div{min-height:2.9em} #players td.rkmsg{min-height:57px;display:flex !important;align-items:center}   /* Rang + RR-Änderung = 2 Zeilen: alle Karten gleich hoch, auch ohne Änderung */
     #players tr.sep{display:block;background:none;border:0;padding:6px 2px 0;margin:0}
     #players tr.sep td{background:none;padding:0}
     #players tr.nonplayer{border-left:3px solid var(--npline)}
@@ -786,6 +794,7 @@
     #players tr.nonplayer td:first-child{box-shadow:none}
     #players .rank img{width:24px;height:24px}
     #players .nomob{display:none}
+    .seasons{gap:5px} .seasons a{flex-direction:column;gap:0;padding:4px 8px;line-height:1.25;font-size:12.5px} .seasons a .sub{font-size:10.5px}
 
     /* Map-Pool als Karten */
     .lbtable .opt{display:none}
@@ -1603,7 +1612,11 @@ function renderTeam(team, mt){
     const head = `<td class="c6"><div><span class="pname plink" data-key="${esc(memberKey(team, m))}" title="Spielerprofil öffnen">${esc(m.opl_name)}</span>${banHtml(banOf(team, m))} ${m.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)} ${act(m)?"":"np"}">${esc(m.position)}</span>` : ""}${roleChip(oplPlayer(team, m))}</div>
       <div class="sub psub">${m._ex || (past && !full.source) ? "" : m.riot_id ? esc(m.riot_id) : "keine Riot-ID hinterlegt"}${statSrc === "opl" && hasHd ? (h => h ? badgeCompact(h.cl, h.mk, h.cs) : "")(hdPlayer(team, oplPlayer(team, m)?.name)) : ""}</div></td>`;
     const NC = statSrc === "opl" ? (hasHd ? 9 : 7) : 6;          // Anzahl Stat-Spalten je Quelle
-    const roleTd = showRoles ? `<td class="c rolecol" data-l="Rolle">${roleIcons(oplPlayer(team, m)?.name, roles) || '<span class="sub">–</span>'}</td>` : "";
+    const ri = showRoles ? roleIcons(oplPlayer(team, m)?.name, roles) : "";
+    const roleTd = showRoles ? `<td class="c rolecol" data-l="Rolle">${ri || '<span class="sub">–</span>'}</td>` : "";
+    // Meistgespielter Agent in der OPL-Liga → Hintergrund der Spielerkarte (ohne Ligaspiele kein Bild)
+    const topAg = oplPlayer(team, m)?.agents?.[0];
+    const art = topAg && AGENT_ART[(Array.isArray(topAg) ? topAg[0] : topAg).toLowerCase()];
     let body = `<td colspan="${NC + 3}" class="nomob"></td>`;
     if(m.riot_id){
       const p = statsFor(team, m);
@@ -1613,8 +1626,8 @@ function renderTeam(team, mt){
       let rankTds;
       if(past) rankTds = "";
       else if(m._ex) rankTds = `<td class="c3 sub" data-l="Aktuell">–</td><td class="c3 sub" data-l="Peak">–</td>`;
-      else if(!p) rankTds = `<td colspan="2" class="sub c6">Rang noch nicht geladen</td>`;
-      else if(p.error && !p.current) rankTds = `<td colspan="2" class="err c6">${esc(p.error)}</td>`;
+      else if(!p) rankTds = `<td colspan="2" class="sub c6 rkmsg">Rang noch nicht geladen</td>`;
+      else if(p.error && !p.current) rankTds = `<td colspan="2" class="err c6 rkmsg">${esc(p.error)}</td>`;
       else {
         if(p.updated) times.push(p.updated);
         const c = p.current || {};
@@ -1652,7 +1665,7 @@ function renderTeam(team, mt){
       }
       body = rankTds + statTds + `<td class="c6">${past || m._ex ? "" : link}${localTag}${statSrc !== "opl" && p?.matches_error ? `<div class="err" title="${esc(p.matches_error)}">Matches n/a</div>` : ""}</td>`;
     }
-    return {m, idx, active: act(m), v: sortValues(team, m), html: `<tr class="${act(m)?"":"nonplayer"}${(b => b ? (b.kind === "season" ? " sban" : " mban") : "")(banOf(team, m))}">${head}${roleTd}${body}</tr>`};
+    return {m, idx, active: act(m), v: sortValues(team, m), html: `<tr class="${act(m)?"":"nonplayer"}${(b => b ? (b.kind === "season" ? " sban" : " mban") : "")(banOf(team, m))}${statSrc === "opl" && hasHd ? " hd" : ""}${art ? " agbg" : ""}"${art ? ` style="--agbg:url('${esc(art)}')"` : ""}>${head}${roleTd}${body}</tr>`};
   });
   // Sortierung: aktive immer zuerst; innerhalb nach gewählter Spalte, sonst nach Rollen-Tag
   const {k: sk, dir: sd} = playerSort;
