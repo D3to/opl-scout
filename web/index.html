@@ -326,6 +326,11 @@
   .phead>div{flex:1;min-width:0}
   .phead h2{margin:0}
   .phead .tlogo{width:44px;height:44px;object-fit:contain}
+  .phead .flag{width:20px;height:15px;object-fit:cover;border-radius:3px;margin:0 2px 0 9px;vertical-align:1px;box-shadow:0 0 0 1px var(--line)}
+  /* ausgewähltes Valorant-Banner (Spielerkarte) hinter dem Profilkopf */
+  .phead.hasbanner{min-height:104px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+    background:linear-gradient(90deg,color-mix(in srgb,var(--panel) 92%,transparent),color-mix(in srgb,var(--panel) 72%,transparent) 45%,color-mix(in srgb,var(--panel) 20%,transparent)),var(--banner) center/cover no-repeat,var(--panel)}
+  @media (max-width:700px){ .phead.hasbanner{background:linear-gradient(90deg,color-mix(in srgb,var(--panel) 90%,transparent),color-mix(in srgb,var(--panel) 60%,transparent)),var(--banner) center/cover no-repeat,var(--panel)} }
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
   .kpi{background:var(--panel);border-radius:10px;padding:8px 12px}
   .kpi .v{font-size:19px;font-weight:700}
@@ -1579,7 +1584,7 @@ function fixTier(r){
 function statsFor(team, m){
   const k = m.riot_id.toLowerCase();
   const pub = team.stats[k], loc = store.get("local:" + k);
-  const p = loc && (!pub || (loc.updated || 0) > (pub.updated || 0)) ? {...loc, _local: true} : pub;
+  const p = loc && (!pub || (loc.updated || 0) > (pub.updated || 0)) ? {...loc, card: loc.card || pub?.card, _local: true} : pub;
   if(p){ fixTier(p.current); fixTier(p.peak); }
   return p;
 }
@@ -2385,8 +2390,8 @@ function renderPlayer(team, mt, key){
   const teamName = team.name || mt?.name || "";
   $("#detail").innerHTML = `
     ${crumbs([{label: teamName, href: hashOf({l: league.id, t: String(team.id)})}, {label: name}])}
-    <div class="phead"><img class="tlogo" src="${esc(BIGLOGO(mt?.logo))}" alt="" onerror="this.remove()"><div>
-      <h2>${esc(name)}${roleChip(agg)}${banHtml(banOf(team, m))}</h2>
+    <div class="phead${st?.card ? " hasbanner" : ""}"${st?.card ? ` style="--banner:url('img/va/card/${esc(st.card)}.webp')"` : ""}><img class="tlogo" src="${esc(BIGLOGO(mt?.logo))}" alt="" onerror="this.remove()"><div>
+      <h2>${esc(name)}${m?.cc ? `<img class="flag" src="img/flag/${esc(m.cc)}.svg" alt="${esc(m.country || m.cc)}" title="${esc(m.country || m.cc)}" onerror="this.remove()">` : ""}${roleChip(agg)}${banHtml(banOf(team, m))}</h2>
       <div class="sub">${m?.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)}">${esc(m.position)}</span> · ` : ""}<span class="tlink" data-team="${esc(team.id)}">${esc(teamName)}</span>${mt?.rank ? ` · Platz ${esc(mt.rank)}` : ""}
         ${m?.riot_id && !full.season ? ` · ${esc(m.riot_id)} · <a href="https://tracker.gg/valorant/profile/riot/${encodeURIComponent(m.riot_id)}/overview" target="_blank" rel="noopener">tracker.gg ↗</a>` : ""}</div></div></div>
 

@@ -53,6 +53,7 @@ _h = lambda name, default: float(os.environ.get(name, default)) * 3600
 OPL_TTL = _h("STANDINGS_TTL_HOURS", 1)      # Standings-Tabelle
 TEAM_TTL = _h("TEAM_TTL_HOURS", 24 * 7)     # Kader + Riot-IDs
 STATS_TTL = _h("STATS_TTL_HOURS", 24 * 7)   # Spieler-Stats
+CARD_TTL = 3 * 24 * 3600                     # ausgewähltes Banner (Spielerkarte) höchstens alle 3 Tage neu abfragen
 
 
 # --------------------------------------------------------------------------- cache
@@ -205,13 +206,16 @@ def parse_group_overview(data):
 
 
 def opl_riot_id(user_url, refresh=False):
+    """Riot-ID von der OPL-Spielerseite; dieselbe Seite liefert das Land (residency) mit – beides wird gecacht."""
     key = "riot:" + user_url
     hit = None if refresh else cache.get(key, TEAM_TTL)
-    if hit is not None:
+    if hit is not None and cache.get("country:" + user_url, TEAM_TTL) is not None:
         return hit
     page = fetch(user_url)
     m = re.search(r"<td>Riot ID \(Valorant\)</td>\s*<td[^>]*>(.*?)</td>", page, re.S)
     rid = text(m.group(1)) if m else ""
+    c = re.search(r'<td>residency</td>\s*<td[^>]*title="([^"]*)"[^>]*>\s*<img[^>]*country_flags/([A-Za-z0-9_-]+)\.svg', page)
+    cache.set("country:" + user_url, {"cc": c.group(2).lower(), "name": html.unescape(c.group(1))} if c else {"cc": ""})
     cache.set(key, rid)
     return rid
 
@@ -364,6 +368,18 @@ def player_stats(riot_id, region, refresh=False):
             cache.set(ck, res)  # spart beim Komplett-Laden unnötige Requests
             return res
         out["mmr_error"] = str(e)
+
+    # Ausgewähltes Banner (Spielerkarte): eigene Abfrage, daher nur alle paar Tage
+    prev = cache.peek(ck) or {}
+    card, card_t = prev.get("card"), prev.get("card_t") or 0
+    if time.time() - card_t > CARD_TTL:
+        try:
+            c = (henrik(f"/valorant/v2/account/{q(name)}/{q(tag)}").get("data") or {}).get("card")
+            card, card_t = (c.get("id") if isinstance(c, dict) else c) or card, time.time()
+        except HenrikError:
+            pass
+    if card:
+        out["card"], out["card_t"] = card, card_t
 
     # Letzte Competitive-Matches
     try:

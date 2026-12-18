@@ -1026,6 +1026,17 @@ def mirror_images(state, out):
             pass
     for mp in sorted(maps):
         get(f"https://www.opleague.pro/styles/media/game/Val/map/{urllib.parse.quote(mp)}_720.webp", f"map/{mp}.webp", (480, 270))
+    # 2b) Flaggen (OPL, SVG unverändert) und ausgewählte Banner (valorant-api wideart) der Spieler
+    ccs, cards = set(), set()
+    for f in files:
+        if f.name.startswith("team-"):
+            t = f.read_text()
+            ccs.update(re.findall(r'"cc":"([a-z0-9_-]{2,10})"', t))
+            cards.update(re.findall(r'"card":"([0-9a-f-]{36})"', t))
+    for cc in sorted(ccs):
+        get(f"https://www.opleague.pro/styles/media/website/country_flags/{cc}.svg", f"flag/{cc}.svg", (40, 40))
+    for cid in sorted(cards):
+        get(f"https://media.valorant-api.com/playercards/{cid}/wideart.png", f"va/card/{cid}.webp", (452, 128))
     # 3) valorant-api: Agents, Rollen, Waffen, Ränge → data/va.json mit lokalen Pfaden (Liste wöchentlich neu)
     va_file = img / "va.json"
     va = json.loads(va_file.read_text()) if va_file.exists() else {}
@@ -2138,8 +2149,13 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
             extra["opl_wc"]["hd"] = full.get("hd")
         if paths_by_team.get(tid):
             extra["brackets"] = paths_by_team[tid]
+        # Land (Flagge) von der OPL-Spielerseite an die Mitglieder hängen
+        members = []
+        for m in team["members"]:
+            c = core.cache.peek("country:" + m["opl_url"]) if m.get("opl_url") else None
+            members.append({**m, "cc": c["cc"], "country": c.get("name", "")} if c and c.get("cc") else m)
         (data / f"team-{tid}.json").write_text(json.dumps(
-            {**team, "stats": stats, "opl": gs, **extra}, ensure_ascii=False, separators=(",", ":")))
+            {**team, "members": members, "stats": stats, "opl": gs, **extra}, ensure_ascii=False, separators=(",", ":")))
 
     # Vergangene Seasons + „Alle Seasons“ je Team (nur Teams mit mehr als einer Season)
     cur_season = base_cfg.get("season") or {"key": "cur", "label": "Aktuelle Season"}
