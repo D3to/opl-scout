@@ -855,6 +855,29 @@
   .seasonsel{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 4px;font:inherit;font-size:13px;max-width:130px}
   .archtag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;vertical-align:middle;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}
   .seasons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  /* Spielerprofil: Liga-Vergleich */
+  .pspick{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+  .pspick button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--panel2));color:var(--txt)}
+  .psbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px 8px}
+  .psrow{display:grid;grid-template-columns:108px 58px 1fr 70px;align-items:center;gap:10px;min-height:38px;border-top:1px solid var(--line)}
+  .psrow.pshead{min-height:26px;border-top:0;font-size:11px} .pshead > span:first-child{grid-column:1/3} .psaxis{display:flex;justify-content:space-between}
+  .psleg{text-align:right;display:flex;align-items:center;justify-content:flex-end;gap:5px} .pslegmate{display:inline-block;width:2px;height:8px;background:var(--txt);margin-left:6px} .pslegavg{display:inline-block;width:0;height:11px;border-left:1.5px dashed var(--mut)}
+  .psl{font-size:13.5px} .psv{text-align:right;font-size:14.5px;font-variant-numeric:tabular-nums} .psnote{grid-column:3/5}
+  .pssvg{max-width:100%;display:block;overflow:visible}
+  .pscurve{fill:color-mix(in srgb,var(--mut) 14%,transparent);stroke:var(--mut);stroke-width:1.4;stroke-linejoin:round}
+  .psarea.good{fill:color-mix(in srgb,var(--good) 30%,transparent)} .psarea.mid{fill:color-mix(in srgb,#f5b041 30%,transparent)} .psarea.bad{fill:color-mix(in srgb,var(--bad) 30%,transparent)}
+  .psbase{stroke:var(--line)} .psavg{stroke:var(--txt);stroke-dasharray:3 3;opacity:.55}
+  .psmates line{stroke:var(--txt);stroke-width:2;stroke-linecap:round}
+  .psme{stroke-width:2.5} .psme.good{stroke:var(--good)} .psme.mid{stroke:#f5b041} .psme.bad{stroke:var(--bad)}
+  .psdot{stroke:var(--panel);stroke-width:2} .psdot.good{fill:var(--good)} .psdot.mid{fill:#f5b041} .psdot.bad{fill:var(--bad)}
+  .psr{text-align:right;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums} .psr.good{color:var(--good)} .psr.mid{color:#e0a030} .psr.bad{color:var(--bad)}
+  .psempty{padding:10px 0;margin:0}
+  @media (max-width:700px){
+    .psrow{grid-template-columns:1fr auto auto;gap:0 10px;padding:6px 0 2px}
+    .psrow .pssvg{grid-column:1/-1;grid-row:2;margin-top:2px}
+    .pshead > span:first-child{grid-column:1/-1} .psaxis{grid-column:1/-1;grid-row:2} .psleg{display:none}
+    .psnote{grid-column:1/-1}
+  }
   .seasons a{display:inline-flex;gap:6px;align-items:baseline;padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);text-decoration:none;font-size:12.5px}
   .seasons a:hover{border-color:var(--acc)}
   .seasons a.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--panel2))}
@@ -2115,6 +2138,108 @@ function leagueRank(name, tid, k){
   const pool = pl.filter(p => p.maps >= min);
   return {rank: 1 + pool.filter(p => p[k] > me[k]).length, of: pool.length, min};
 }
+// Liga-Vergleich im Spielerprofil: pro Kennzahl eine Leiste mit allen Spielern der Liga (Striche),
+// mittlere 50 % hinterlegt, Ø markiert, Teamkollegen hervorgehoben, der Spieler selbst als Raute. Kennzahlen frei wählbar.
+const PS_METRICS = [
+  // key, Label, Wert, Format, braucht Rundendaten, weniger = besser, Erklärung
+  ["acs", "ACS", p => p.acs, v => Math.round(v)],
+  ["kd", "K/D", p => p.kd, v => v.toFixed(2)],
+  ["kpm", "Kills", p => p.maps ? p.k / p.maps : null, v => v.toFixed(1), false, false, "Kills pro Map"],
+  ["dpm", "Deaths", p => p.maps ? p.d / p.maps : null, v => v.toFixed(1), false, true, "Tode pro Map (weniger = besser)"],
+  ["apm", "Assists", p => p.maps ? p.a / p.maps : null, v => v.toFixed(1), false, false, "Assists pro Map"],
+  ["adr", "ADR", p => p.adr, v => Math.round(v), true, false, "Schaden pro Runde"],
+  ["kast", "KAST", p => p.kast, v => Math.round(v) + "%", true, false, "Runden mit Kill, Assist, überlebt oder getradet"],
+  ["hs", "HS%", p => p.hs, v => Math.round(v) + "%", true, false, "Anteil Kopftreffer"],
+  ["fbpm", "First Bloods", p => p.fbpm, v => v.toFixed(2), false, false, "First Bloods pro Map (OPL)"],
+  ["fk", "First Kills", p => p.hd_n ? p.fk / p.hd_n : null, v => v.toFixed(1), true, false, "Erster Kill der Runde, pro Map"],
+  ["fd", "First Deaths", p => p.hd_n ? p.fd / p.hd_n : null, v => v.toFixed(1), true, true, "Als Erster gestorben, pro Map (weniger = besser)"],
+  ["esr", "ESR", p => p.esr, v => Math.round(v) + "%", true, false, "Entry Success Rate: gewonnene Erst-Duelle"],
+  ["cl", "Clutches", p => p.hd_n ? p.cl / p.hd_n : null, v => v.toFixed(2), true, false, "Gewonnene 1vX pro Map"],
+  ["mk", "3K+", p => p.hd_n && p.mk ? (p.mk[1] + p.mk[2] + p.mk[3]) / p.hd_n : null, v => v.toFixed(2), true, false, "Runden mit 3+ Kills pro Map"],
+  ["econ", "Econ", p => p.econ, v => Math.round(v), false, false, "Schaden pro 1000 Credits"],
+  ["winrate", "Map-Winrate", p => p.winrate, v => Math.round(v) + "%"],
+];
+const PS_DEFAULT = ["kd", "adr", "kast", "acs", "fk", "fd"];
+let psSel = (store.get("psSel") || PS_DEFAULT).filter(k => PS_METRICS.some(m => m[0] === k));
+let psArgs = null, psObs = null, psW = 0;
+function psCompareHtml(name, tid){
+  const pl = league.overview?.players || [];
+  psArgs = pl.some(p => p.team === String(tid) && p.name.toLowerCase() === name.toLowerCase()) ? [name, tid] : null;
+  if(!psArgs) return "";
+  return `<div class="sechead"><h3>Playstyle ${tip(`Kurve = Verteilung aller Spieler der Liga (mind. ${LB_MIN} Maps, Rundendaten-Werte mind. ${LB_MIN} Maps mit Rundendaten). Farbige Fläche = Anteil der Liga, den der Spieler übertrifft. Gestrichelt = Liga-Ø, kleine Striche unten = Teamkollegen. Rechts ist immer besser.`)}</h3></div>
+    <div class="pspick" id="pspick"></div><div class="psbox" id="psbox"></div>`;
+}
+// zeichnen, sobald die Ansicht eine Breite hat – und neu bei jeder Breitenänderung
+function setupPs(){
+  psObs?.disconnect(); psW = 0;
+  const box = $("#psbox");
+  if(!box || !psArgs) return;
+  let raf = 0;   // im nächsten Frame zeichnen (direkt im Observer → „ResizeObserver loop“, z. B. wenn die Scrollleiste erscheint)
+  psObs = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if(box.isConnected && box.clientWidth && box.clientWidth !== psW) drawPs(); }); });
+  psObs.observe(box);
+  if(box.clientWidth) drawPs();   // sichtbar → sofort; sonst zeichnet der Observer, sobald es eine Breite gibt
+}
+function drawPs(){
+  const box = $("#psbox"), pick = $("#pspick");
+  if(!box || !psArgs || !box.clientWidth) return;
+  psW = box.clientWidth;
+  const [name, tid] = psArgs, pl = league.overview?.players || [];
+  const me = pl.find(p => p.team === String(tid) && p.name.toLowerCase() === name.toLowerCase());
+  if(!me) return;
+  const hasHd = me.hd_n > 0;
+  const avail = PS_METRICS.filter(m => !m[4] || hasHd);
+  pick.innerHTML = avail.map(([k, l, , , , , t]) => `<button class="ghost tiny${psSel.includes(k) ? " on" : ""}" data-ps="${k}"${t ? ` title="${esc(t)}"` : ""}>${l}</button>`).join("");
+  pick.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const k = b.dataset.ps;
+    psSel = psSel.includes(k) ? psSel.filter(x => x !== k) : PS_METRICS.map(m => m[0]).filter(x => x === k || psSel.includes(x));
+    store.set("psSel", psSel); drawPs();
+  });
+  const minFor = hd => { const mx = Math.max(0, ...pl.map(p => hd ? p.hd_n || 0 : p.maps)); return Math.min(LB_MIN, Math.max(1, mx)); };
+  const mob = matchMedia("(max-width:700px)").matches;
+  const W = Math.max(160, Math.floor(mob ? psW - 28 : psW - 28 - (108 + 58 + 70 + 3 * 10))), H = 40, PAD = 6, BASE = 30;
+  const sel = avail.filter(m => psSel.includes(m[0]));
+  if(!sel.length){ box.innerHTML = '<p class="sub psempty">Oben Kennzahlen auswählen.</p>'; return; }
+  let n = 0;
+  const rows = sel.map(([k, l, f, fmt, hd, low, t]) => {
+    const min = minFor(hd);
+    const pool = pl.filter(p => (hd ? p.hd_n || 0 : p.maps) >= min).map(p => ({p, v: f(p)})).filter(x => x.v != null && isFinite(x.v));
+    const mine = pool.find(x => x.p === me);
+    if(!mine) return `<div class="psrow"><span class="psl">${l}</span><span class="psv sub">–</span><span class="sub psnote">zu wenige Maps</span><span></span></div>`;
+    n = Math.max(n, pool.length);
+    const vs = pool.map(x => x.v).sort((a, b) => a - b), lo = vs[0], hi = vs[vs.length - 1];
+    const avg = vs.reduce((a, b) => a + b, 0) / vs.length;
+    const X = v => PAD + (hi === lo ? .5 : (low ? hi - v : v - lo) / (hi - lo)) * (W - 2 * PAD);   // rechts = besser
+    const better = pool.filter(x => low ? x.v < mine.v : x.v > mine.v).length, rank = better + 1;
+    const top = Math.max(1, Math.round(100 * rank / pool.length));
+    const cls = top <= 25 ? "good" : top <= 60 ? "mid" : "bad";
+    // Verteilungskurve (Kerndichte) der Liga; Fläche bis zum Spielerwert in seiner Farbe
+    const sd = Math.sqrt(vs.reduce((a, v) => a + (v - avg) ** 2, 0) / vs.length) || (hi - lo) / 6 || 1;
+    const bw = Math.max(1.06 * sd * vs.length ** -0.2, (hi - lo) / 40 || 1e-6);
+    const steps = Math.max(30, Math.round(W / 5)), pts = [];
+    let dmax = 0;
+    for(let i = 0; i <= steps; i++){
+      const x = PAD + i / steps * (W - 2 * PAD), v = hi === lo ? lo : low ? hi - (x - PAD) / (W - 2 * PAD) * (hi - lo) : lo + (x - PAD) / (W - 2 * PAD) * (hi - lo);
+      const d = vs.reduce((a, u) => a + Math.exp(-.5 * ((u - v) / bw) ** 2), 0);
+      pts.push([x, d]); dmax = Math.max(dmax, d);
+    }
+    const P = pts.map(([x, d]) => [x, BASE - d / (dmax || 1) * (BASE - 3)]);
+    const mx = X(mine.v), ax = X(avg), my = P.reduce((b, p) => Math.abs(p[0] - mx) < Math.abs(b[0] - mx) ? p : b, P[0])[1];
+    const line = P.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    const area = `M${PAD} ${BASE} ` + P.filter(p => p[0] <= mx).map(p => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ") + ` L${mx.toFixed(1)} ${my.toFixed(1)} L${mx.toFixed(1)} ${BASE} Z`;
+    const mates = pool.filter(x => x !== mine && x.p.team === String(tid)).map(x => `<line x1="${X(x.v).toFixed(1)}" x2="${X(x.v).toFixed(1)}" y1="${BASE + 2}" y2="${BASE + 8}"><title>${esc(`${x.p.name}: ${fmt(x.v)}`)}</title></line>`).join("");
+    return `<div class="psrow"${t ? ` title="${esc(t)}"` : ""}><span class="psl">${l}</span><b class="psv">${fmt(mine.v)}</b>
+      <svg class="pssvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`${l}: ${fmt(mine.v)}, Platz ${rank} von ${pool.length}`)}">
+        <path class="psarea ${cls}" d="${area}"/>
+        <path class="pscurve" d="${line} L${(W - PAD).toFixed(1)} ${BASE} L${PAD} ${BASE} Z"/>
+        <line class="psbase" x1="0" x2="${W}" y1="${BASE + .5}" y2="${BASE + .5}"/>
+        <line class="psavg" x1="${ax.toFixed(1)}" x2="${ax.toFixed(1)}" y1="2" y2="${BASE}"><title>Liga-Ø ${esc(fmt(avg))}</title></line>
+        <g class="psmates">${mates}</g>
+        <line class="psme ${cls}" x1="${mx.toFixed(1)}" x2="${mx.toFixed(1)}" y1="1" y2="${BASE}"><title>${esc(`${name}: ${fmt(mine.v)} · Platz ${rank} von ${pool.length}`)}</title></line>
+        <circle class="psdot ${cls}" cx="${mx.toFixed(1)}" cy="${Math.min(BASE - 4, my).toFixed(1)}" r="4"/></svg>
+      <span class="psr ${cls}" title="Platz ${rank} von ${pool.length}">Top ${top}%</span></div>`;
+  }).join("");
+  box.innerHTML = `<div class="psrow pshead"><span class="sub">vs. ${n} Spieler der Liga</span><span class="sub psaxis"><span>schwächer</span><span>besser →</span></span><span class="sub psleg"><i class="pslegavg"></i>Ø <i class="pslegmate"></i>Team</span></div>${rows}`;
+}
 function groupHist(hist, key){
   const g = {};
   for(const h of hist){
@@ -2283,6 +2408,7 @@ function renderPlayer(team, mt, key){
     ${form}
     ${hist.length ? `<div class="sechead"><h3>Agents</h3></div>${grpTable(agRows, "Agent", "")}
     <div class="sechead"><h3>Maps</h3></div>${grpTable(mapRows, "Map", "Agents")}
+    ${agg && !wcOn && !aOn ? psCompareHtml(agg.name, team.id) : ""}
     <div class="sechead"><h3>Verlauf</h3></div>
     <div class="lbwrap"><table class="lbtable hist"><thead><tr><th>Datum</th><th>Gegner</th><th>Map</th><th>Agent</th><th class="num">Score</th><th class="num">K/D/A</th><th class="num">ACS</th>${hp ? '<th class="num" title="Schaden pro Runde">ADR</th><th class="num opt">KAST</th>' : ""}<th class="num opt">FB</th><th class="num opt">Econ</th></tr></thead>
       <tbody>${histRows}</tbody></table></div>` : ""}`;
@@ -2294,7 +2420,7 @@ function renderPlayer(team, mt, key){
     document.querySelectorAll(".fmetric button").forEach(x => x.classList.toggle("on", x === b));
     drawForm();
   });
-  requestAnimationFrame(drawForm);   // erst zeichnen, wenn die Ansicht sichtbar ist (Breite)
+  requestAnimationFrame(drawForm); setupPs();   // erst zeichnen, wenn die Ansicht sichtbar ist (Breite)
   document.querySelectorAll("#detail [data-mtm]").forEach(b => b.onclick = () => { myTeamMetric = b.dataset.mtm; store.set("myTeamMetric", myTeamMetric);
     document.querySelectorAll("#detail [data-mtm]").forEach(x => x.classList.toggle("on", x === b)); $("#myteambars").innerHTML = myTeamBars(team, agg); });
   document.querySelectorAll("#detail tr.hrow").forEach(tr => tr.onclick = e => { if(!e.target.closest(".tlink, a, img")) openMatchById(String(team.id), tr.dataset.mid); });
