@@ -209,13 +209,20 @@ def opl_riot_id(user_url, refresh=False):
     """Riot-ID von der OPL-Spielerseite; dieselbe Seite liefert das Land (residency) mit – beides wird gecacht."""
     key = "riot:" + user_url
     hit = None if refresh else cache.get(key, TEAM_TTL)
-    if hit is not None and cache.get("country:" + user_url, TEAM_TTL) is not None:
+    if hit is not None and cache.get("country:" + user_url, TEAM_TTL) is not None and cache.get("person:" + user_url, TEAM_TTL) is not None:
         return hit
     page = fetch(user_url)
     m = re.search(r"<td>Riot ID \(Valorant\)</td>\s*<td[^>]*>(.*?)</td>", page, re.S)
     rid = text(m.group(1)) if m else ""
     c = re.search(r'<td>residency</td>\s*<td[^>]*title="([^"]*)"[^>]*>\s*<img[^>]*country_flags/([A-Za-z0-9_-]+)\.svg', page)
     cache.set("country:" + user_url, {"cc": c.group(2).lower(), "name": html.unescape(c.group(1))} if c else {"cc": ""})
+    # Angaben aus dem OPL-Profil (nur falls vom Spieler hinterlegt): Vorname, Alter, Geschlecht
+    def field(label):
+        f = re.search(rf"<td>{label}</td>\s*<td[^>]*>(.*?)</td>", page, re.S)
+        return text(f.group(1)).strip() if f else ""
+    age = field("age")
+    cache.set("person:" + user_url, {"name": field("name"), "age": int(age) if age.isdigit() else None,
+                                     "gender": field("gender").lower()})
     cache.set(key, rid)
     return rid
 

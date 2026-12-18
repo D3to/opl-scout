@@ -1978,6 +1978,38 @@ def export_history(data, base, current_leagues=()):
     return seasons, team_seasons, pool
 
 
+def export_demographics(data, leagues, opl_by_team):
+    """Demografie der aktuellen Season (Seite nur per Link: #l=…&demo). Angaben aus den OPL-Profilen.
+    Veröffentlicht wird je Spieler nur Alter, Geschlecht, Land, Team und Liga-Stats – keine Namen."""
+    rows, teams = [], {}
+    for lg in leagues:
+        st = core.cache.peek("standing:" + lg["url"]) or {}
+        for t in st.get("teams", []):
+            teams[t["id"]] = {"n": t["name"], "logo": t.get("logo"), "l": lg["id"]}
+            team = core.cache.peek(f"team:{t['id']}") or {}
+            P = (opl_by_team.get(t["id"]) or {}).get("players") or {}
+            for m in team.get("members", []):
+                url = m.get("opl_url")
+                pe = core.cache.peek("person:" + url) if url else None
+                co = core.cache.peek("country:" + url) if url else None
+                if not pe and not co:
+                    continue
+                op = P.get((m.get("riot_id") or "").split("#")[0].lower()) or P.get((m.get("opl_name") or "").lower()) or {}
+                r = {"l": lg["id"], "t": t["id"]}
+                if pe and pe.get("age"):
+                    r["a"] = pe["age"]
+                if pe and pe.get("gender"):
+                    r["g"] = pe["gender"]
+                if co and co.get("cc"):
+                    r["c"], r["cn"] = co["cc"], co.get("name", "")
+                if op.get("maps"):
+                    r.update({"maps": op["maps"], "acs": op.get("acs"), "kd": op.get("kd")})
+                rows.append(r)
+    (data / "demographics.json").write_text(json.dumps({"updated": time.time(), "teams": teams, "players": rows},
+                                                       ensure_ascii=False, separators=(",", ":")))
+    log(f"Demografie: {len(rows)} Spieler, {sum(1 for r in rows if 'a' in r)} mit Alter")
+
+
 def export(out, leagues, region, repo, ref, base_cfg, state=None):
     data = out / "data"
     data.mkdir(parents=True, exist_ok=True)
@@ -2156,6 +2188,8 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
             members.append({**m, "cc": c["cc"], "country": c.get("name", "")} if c and c.get("cc") else m)
         (data / f"team-{tid}.json").write_text(json.dumps(
             {**team, "members": members, "stats": stats, "opl": gs, **extra}, ensure_ascii=False, separators=(",", ":")))
+
+    export_demographics(data, leagues, opl_by_team)
 
     # Vergangene Seasons + „Alle Seasons“ je Team (nur Teams mit mehr als einer Season)
     cur_season = base_cfg.get("season") or {"key": "cur", "label": "Aktuelle Season"}
