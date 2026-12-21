@@ -323,8 +323,19 @@
   .plink{cursor:pointer} .plink:hover{text-decoration:underline}
   .pp.plink:hover{text-decoration:none;background:var(--panel2)}
   .phead{display:flex;align-items:center;gap:14px;margin-bottom:6px}
-  .phead>div{flex:1;min-width:0}
-  .phead h2{margin:0}
+  .phead>.ptxt{flex:1;min-width:0}
+  /* Infozeile als Kacheln statt „·“; Platz mit Rahmen in der Farbe der Tabellenzone */
+  .pinfo{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:5px;font-size:12px}
+  .pinfo .pi{padding:1px 8px;border-radius:6px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 60%,transparent);color:var(--mut);line-height:18px;text-decoration:none}
+  .pinfo .pos{padding:1px 8px;border-radius:6px;border:1px solid var(--line);line-height:18px;font-size:12px}
+  .pinfo a.pi{color:var(--link)} .pinfo .tlink.pi{color:var(--txt);cursor:pointer} .pinfo .tlink.pi:hover,.pinfo a.pi:hover{border-color:var(--mut)}
+  .pinfo .pzone{border-color:var(--zc);color:var(--zc);background:color-mix(in srgb,var(--zc) 12%,transparent);font-weight:600}
+  .pzone.zn-po{--zc:var(--zpo)} .pzone.zn-safe{--zc:var(--zsafe)} .pzone.zn-rel{--zc:var(--zrel)} .pzone.zn-down{--zc:var(--zdown)}
+  /* Teamlogo mit rundem Abzeichen des meistgespielten Liga-Agents */
+  .plogo{position:relative;flex:none;display:block;line-height:0}
+  .plogo .plagb{position:absolute;right:-7px;bottom:-6px;width:24px;height:24px;border-radius:50%;background:var(--panel2);box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--line)}
+  .phead h2{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+  .phead h2>*{margin:0!important;vertical-align:middle!important}
   .phead .tlogo{width:44px;height:44px;object-fit:contain}
   /* Demografie */
   .dmscope{display:inline-flex;gap:6px;margin:0 0 0 6px;font-size:12px;font-weight:400}
@@ -365,7 +376,7 @@
   .lbtable .flag{width:18px;height:13px;object-fit:cover;border-radius:2px;margin-right:3px;box-shadow:0 0 0 1px var(--line)}
   .dmc .flag{width:20px;height:15px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px var(--line)}
   @media (max-width:700px){ .dmsprow{grid-template-columns:96px 1fr 30px;gap:6px} .dmspname img{display:none} .dmgrid{grid-template-columns:1fr;gap:4px} .dmhist{height:120px;gap:2px} .dmcol{font-size:10px} .dmcol .dmn{font-size:9px} }
-  .phead .flag{width:20px;height:15px;object-fit:cover;border-radius:3px;margin:0 2px 0 9px;vertical-align:1px;box-shadow:0 0 0 1px var(--line)}
+  .phead .flag{width:22px;height:16px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px var(--line)}
   /* ausgewähltes Valorant-Banner (Spielerkarte) hinter dem Profilkopf */
   /* Weichgezeichnete Fläche + scharfes Original (452 × 128, nie hochskaliert) rechts, weich ausgeblendet */
   .phead.hasbanner{position:relative;isolation:isolate;overflow:hidden;min-height:128px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -373,9 +384,11 @@
   .phead.hasbanner::after{content:"";position:absolute;right:0;top:50%;width:452px;height:128px;margin-top:-64px;z-index:-1;background:var(--banner) right center/452px 128px no-repeat;
     -webkit-mask:linear-gradient(90deg,transparent,rgba(0,0,0,.04) 10%,rgba(0,0,0,.18) 22%,rgba(0,0,0,.42) 36%,rgba(0,0,0,.7) 52%,rgba(0,0,0,.9) 66%,#000 78%),linear-gradient(transparent,#000 10%,#000 90%,transparent);
     -webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,rgba(0,0,0,.04) 10%,rgba(0,0,0,.18) 22%,rgba(0,0,0,.42) 36%,rgba(0,0,0,.7) 52%,rgba(0,0,0,.9) 66%,#000 78%),linear-gradient(transparent,#000 10%,#000 90%,transparent);mask-composite:intersect}
-  .phead.hasbanner>div{text-shadow:0 1px 3px rgba(0,0,0,.55)}
+  /* Glas-Platte hinter dem Text: lesbar auf jedem Banner */
+  .phead.hasbanner>.ptxt{flex:0 1 auto;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--panel) 55%,transparent);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 60%,transparent)}
+  .phead.hasbanner .plogo .tlogo{width:56px;height:56px}
   :root[data-theme="light"] .phead.hasbanner::before{filter:blur(26px) saturate(1.1) brightness(1.35);opacity:.6}
-  :root[data-theme="light"] .phead.hasbanner>div{text-shadow:0 1px 2px rgba(255,255,255,.8)}
   @media (max-width:700px){ .phead.hasbanner{min-height:112px} .phead.hasbanner::after{opacity:.75} }
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
   .kpi{background:var(--panel);border-radius:10px;padding:8px 12px}
@@ -2385,6 +2398,7 @@ function renderPlayer(team, mt, key){
     for(const h of hist){ const i = per.findIndex(x => x[0] === String(h.m) && x[1] === h.map); if(i >= 0){ [, , h.adr, h.kast, h.hsp] = per[i]; per.splice(i, 1); } }
   }
   const kd = (k, d) => d ? (k / d).toFixed(2) : String(k);
+  const topAg = groupHist(hist, "agent")[0]?.[0], topIc = topAg && AGENT_ICONS[topAg.toLowerCase()];
   const wr = (w, n) => n ? `<span class="${w * 2 > n ? "pos-up" : w * 2 < n ? "pos-dn" : ""}">${Math.round(100 * w / n)}%</span>` : "–";
   const agIcon = a => { const ic = AGENT_ICONS[(a || "").toLowerCase()]; return ic ? `<img class="agic" src="${esc(ic)}" alt="${esc(a)}" title="${esc(a)}">` : `<span class="sub">${esc(a || "–")}</span>`; };
   // vs = [eigener Wert, Kennzahl] → farbig gegenüber dem Liga-Ø (± 3 % gelten als Durchschnitt)
@@ -2439,10 +2453,10 @@ function renderPlayer(team, mt, key){
   const teamName = team.name || mt?.name || "";
   $("#detail").innerHTML = `
     ${crumbs([{label: teamName, href: hashOf({l: league.id, t: String(team.id)})}, {label: name}])}
-    <div class="phead${st?.card ? " hasbanner" : ""}"${st?.card ? ` style="--banner:url('img/va/card/${esc(st.card)}.webp')"` : ""}><img class="tlogo" src="${esc(BIGLOGO(mt?.logo))}" alt="" onerror="this.remove()"><div>
+    <div class="phead${st?.card ? " hasbanner" : ""}"${st?.card ? ` style="--banner:url('img/va/card/${esc(st.card)}.webp')"` : ""}><span class="plogo"><img class="tlogo" src="${esc(BIGLOGO(mt?.logo))}" alt="" onerror="this.remove()">${topIc ? `<img class="plagb" src="${esc(topIc)}" alt="${esc(topAg)}" title="Meistgespielter Agent in der Liga: ${esc(topAg)}">` : ""}</span><div class="ptxt">
       <h2>${esc(name)}${m?.cc ? `<img class="flag" src="img/flag/${esc(m.cc)}.svg" alt="${esc(m.country || m.cc)}" title="${esc(m.country || m.cc)}" onerror="this.remove()">` : ""}${roleChip(agg)}${banHtml(banOf(team, m))}</h2>
-      <div class="sub">${m?.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)}">${esc(m.position)}</span> · ` : ""}<span class="tlink" data-team="${esc(team.id)}">${esc(teamName)}</span>${mt?.rank ? ` · Platz ${esc(mt.rank)}` : ""}
-        ${m?.riot_id && !full.season ? ` · ${esc(m.riot_id)} · <a href="https://tracker.gg/valorant/profile/riot/${encodeURIComponent(m.riot_id)}/overview" target="_blank" rel="noopener">tracker.gg ↗</a>` : ""}</div></div></div>
+      <div class="pinfo">${m?.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)}">${esc(m.position)}</span>` : ""}<span class="tlink pi" data-team="${esc(team.id)}">${esc(teamName)}</span>${mt?.rank ? (z => `<span class="pi${z ? " pzone zn-" + esc(z.key) : ""}"${z ? ` title="${esc(z.label)}"` : ""}>Platz ${esc(mt.rank)}</span>`)(zoneOf(mt)) : ""}
+        ${m?.riot_id && !full.season ? `<span class="pi">${esc(m.riot_id)}</span><a class="pi" href="https://tracker.gg/valorant/profile/riot/${encodeURIComponent(m.riot_id)}/overview" target="_blank" rel="noopener">tracker.gg ↗</a>` : ""}</div></div></div>
 
     ${isMyPlayer(team.id, key) ? myProfileHtml(team, agg, hp, hist, lr) : ""}
     ${full.season || (!m && !st) ? "" : `<div class="sechead"><h3>Ranked ${tip(`Letzte ${rec?.matches || 20} Competitive-Matches${st?.updated ? ` · Stand ${fmtTime(st.updated)}` : ""}`)}</h3></div>
