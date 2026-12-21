@@ -153,6 +153,19 @@ Auf der Seite wählt man die Season oben links. Teams mit mehreren Seasons zeige
 haben den Umschalter *alle Seasons*, der Stats, Map-Pool, Agents und Matches aller Seasons zusammenfasst
 (Dateien `data/s/<Season>/team-<ID>.json` und `data/team-<ID>-all.json`).
 
+## KI-Agent (optional)
+
+Unten in der Seitenleiste neben „Datenschutz“ lässt sich ein **KI-Agent** einschalten (standardmäßig aus). Er braucht einen
+eigenen Anthropic-API-Key; die Anfragen gehen direkt vom Browser an `api.anthropic.com`, ohne Server dazwischen, und kosten
+den Nutzer grob 5–20 Cent pro Bericht. In der **Match-Vorbereitung** erscheint dann „KI-Vorbereitung“: Der Agent bekommt die
+Daten beider Teams und die Veto-Einschätzung der Seite, kann über Werkzeuge die Liga-Tabelle, weitere Teams und Rundenverläufe
+(`data/match-<id>.json`) nachladen und schreibt einen Scouting-Bericht; danach sind Rückfragen möglich.
+
+- **Für Claude kopieren** (auch ohne Key): Anleitung und Daten beider Teams in die Zwischenablage, zum Einfügen in den eigenen Claude-Chat – läuft über das Claude-Abo, ohne Nachladen weiterer Daten.
+- Modelle: Claude Sonnet 5.5 (Standard), Opus 5.5, Haiku 5.5. Bei Sonnet/Opus springt bei einer Ablehnung serverseitig ein Ersatzmodell ein (`fallbacks`).
+- Key: nur für die Dauer des Tabs (sessionStorage) oder auf Wunsch im localStorage; Ausschalten löscht ihn.
+- Ohne SDK per `fetch`, damit kein Fremd-Code von einem CDN neben dem Key läuft (die Seite hat keinen Build-Schritt).
+
 ## Bilder und Datenschutz
 
 Teamlogos und Map-Bilder (opleague.pro) sowie Agent-, Waffen- und Rang-Bilder (valorant-api.com) lädt `build.py`

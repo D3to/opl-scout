@@ -45,6 +45,16 @@
   #teams{display:flex;flex-direction:column;overflow:hidden}
   #teamlist{flex:1;overflow:auto}
   #sidefoot{padding:6px 10px;border-top:1px solid var(--line);font-size:11px;text-align:center} #sidefoot a{color:var(--mut)} #sidefoot a:hover{color:var(--txt)}
+  #aidlg .dlg{max-height:85vh;overflow:auto} #aidlg h4{margin:14px 0 4px;font-size:13px} #aidlg .chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:8px 0;cursor:pointer} #aidlg .chk input{width:auto;margin:2px 0 0}
+  #aidlg select{width:100%;margin:6px 0 10px} #aidlg .aiwarn{font-size:12px;color:var(--warn)} #aidlg .aiset[aria-disabled="true"]{opacity:.5;pointer-events:none}
+  .aibox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0 4px}
+  .aibox .aihead{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .aibox .aihead .sub{flex:1;min-width:180px}
+  .aibox .aistat{font-size:12px;color:var(--mut);margin-top:8px;display:flex;gap:8px;align-items:center}
+  .aibox .aiout{font-size:14px;line-height:1.55;margin-top:6px} .aibox .aiout h2,.aibox .aiout h3,.aibox .aiout h4{margin:14px 0 4px;font-size:15px} .aibox .aiout h2{font-size:16px}
+  .aibox .aiout ul,.aibox .aiout ol{margin:4px 0;padding-left:20px} .aibox .aiout p{margin:6px 0} .aibox .aiout code{background:var(--panel2);padding:0 4px;border-radius:4px}
+  .aibox .aiq{border-left:3px solid var(--acc);padding:4px 10px;margin:12px 0 4px;color:var(--mut);font-size:13px;white-space:pre-wrap}
+  .aibox .aiask{display:flex;gap:8px;margin-top:10px} .aibox .aiask textarea{flex:1;min-height:38px;resize:vertical;font:inherit;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+  .aibox .aierr{color:var(--bad);font-size:13px;margin-top:8px}
   #privdlg .dlg{max-height:80vh;overflow:auto} #privdlg h4{margin:14px 0 4px;font-size:13px} #privdlg p,#privdlg li{font-size:13px;line-height:1.5} #privdlg ul{margin:4px 0;padding-left:18px}
   .builtby{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
   .dcbtn{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:12px;cursor:pointer;vertical-align:middle}
@@ -937,7 +947,7 @@
     </div>
     <div id="phasebar"></div>
     <div id="teamlist"><div class="empty"><span class="spin"></span> Lade Daten…</div></div>
-    <div id="sidefoot"><a href="#" id="privlink">Datenschutz</a></div>
+    <div id="sidefoot"><a href="#" id="privlink">Datenschutz</a> · <a href="#" id="ailink" title="Optionale KI-Vorbereitung mit eigenem Anthropic-API-Key">KI-Agent</a></div>
   </div>
   <div id="splitter" title="Ziehen, um die Breite zu ändern (Doppelklick = Standard)"></div>
   <div id="detail"><div class="empty">← Team anklicken, um Spieler und Stats zu sehen</div></div>
@@ -955,14 +965,46 @@
       siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
     <h4>Gespeichert in deinem Browser</h4>
     <p>Nur Einstellungen, die du selbst wählst, im lokalen Speicher (localStorage), nie an uns gesendet:</p>
-    <ul><li>Design, gewählte Liga, Breite der Seitenleiste, Filter und Ansichten</li><li>Mein Team / Mein Spieler</li><li>falls du dich für manuelle Updates anmeldest: GitHub-Token bzw. HenrikDev-Key</li></ul>
+    <ul><li>Design, gewählte Liga, Breite der Seitenleiste, Filter und Ansichten</li><li>Mein Team / Mein Spieler</li><li>falls du dich für manuelle Updates anmeldest: GitHub-Token bzw. HenrikDev-Key</li><li>falls du den KI-Agenten aktivierst: Einstellungen und – nur wenn du „merken“ wählst – dein Anthropic-API-Key (sonst nur für die Dauer des Tabs)</li></ul>
     <h4>Daten an Dritte</h4>
     <p>Nur wenn du es auslöst: Ein eigener HenrikDev-Key wird an api.henrikdev.xyz gesendet, ein Admin-Token an api.github.com.
+      Der KI-Agent ist standardmäßig aus; „Für Claude kopieren“ legt den Text nur in deine Zwischenablage. Startest du eine Analyse mit eigenem Key, gehen dein Anthropic-Key, die Liga-Daten der beiden Teams und deine Fragen an api.anthropic.com.
       Links zu OPL, tracker.gg und YouTube öffnen erst beim Klick die jeweilige Seite.</p>
     <h4>Quellen</h4>
     <p>Liga-Daten von opleague.pro, Spieldaten über die HenrikDev-API, Bilder von opleague.pro und valorant-api.com (beim Erstellen der Seite übernommen).
       Inoffizielles Fan-Projekt, nicht verbunden mit Riot Games oder OPL.</p>
     <div class="row"><button class="ghost" id="privclear" title="Löscht alle Einstellungen dieser Seite in diesem Browser">Lokale Daten löschen</button><button id="privclose">Schließen</button></div>
+  </div>
+</dialog>
+<dialog id="aidlg">
+  <div class="dlg">
+    <h3>KI-Agent für die Vorbereitung</h3>
+    <p>Optional: In der <b>Match-Vorbereitung</b> erscheint dann „KI-Vorbereitung“ mit zwei Wegen zu einem Scouting-Bericht
+      (Veto-Plan, Gegner-Tendenzen je Map, Schlüsselspieler):</p>
+    <ul class="sub" style="font-size:13px;margin:4px 0 8px;padding-left:18px"><li><b>Für Claude kopieren</b> – Daten und Anleitung in die Zwischenablage, zum Einfügen in deinen eigenen Claude-Chat (läuft über dein Claude-Abo, kein Key nötig)</li>
+      <li><b>Bericht hier erstellen</b> – ein Agent direkt auf dieser Seite, mit eigenem Anthropic-API-Key; er lädt bei Bedarf weitere Teams und Rundenverläufe nach</li></ul>
+    <label class="chk"><input type="checkbox" id="aion"><span><b>KI-Agent aktivieren</b> – standardmäßig aus</span></label>
+    <div class="aiset" id="aiset">
+      <h4>Eigener API-Key (optional)</h4>
+      <p>Nur für „Bericht hier erstellen“. Die Kosten laufen über dein Anthropic-Konto
+        (grob 5–20 Cent pro Bericht, je nach Modell). <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Key erstellen ↗</a></p>
+      <input id="aikey" type="password" placeholder="sk-ant-…" autocomplete="off">
+      <label class="chk"><input type="checkbox" id="airemember"><span>Key in diesem Browser merken<br><span class="sub">Sonst nur bis zum Schließen des Tabs.</span></span></label>
+      <p class="aiwarn" id="airemwarn" style="display:none">Gemerkt wird der Key im lokalen Speicher von <b>d3to.github.io</b>; den teilen sich alle Seiten unter dieser Adresse.
+        Nutze am besten einen eigenen Key mit Ausgabenlimit.</p>
+      <h4>Modell</h4>
+      <select id="aimodel">
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5 – Standard (ca. 5–10 Cent/Bericht)</option>
+        <option value="claude-opus-5-5">Claude Opus 5.5 – gründlicher (ca. 10–20 Cent/Bericht)</option>
+        <option value="claude-haiku-5-5">Claude Haiku 5.5 – schnell und günstig (unter 1 Cent/Bericht)</option>
+      </select>
+      <h4>Was gesendet wird</h4>
+      <p>Beim Kopieren nichts – du entscheidest selbst, wo du den Text einfügst. Beim Bericht hier direkt von deinem Browser an <b>api.anthropic.com</b> – nicht an uns: die öffentlichen Liga-Daten der beiden Teams von dieser Seite
+        (Ergebnisse, Vetos, Stats, Spielernamen/Riot-IDs), auf Anfrage des Agenten auch weitere Teams oder Match-Details, und deine Rückfragen.
+        Es gilt die <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Datenschutzerklärung von Anthropic</a>.</p>
+    </div>
+    <div id="aimsg" class="sub"></div>
+    <div class="row"><button class="ghost" id="aiforget">Key löschen</button><button class="ghost" id="aicancel">Abbrechen</button><button id="aisave">Speichern</button></div>
   </div>
 </dialog>
 <dialog id="medlg">
@@ -3240,7 +3282,282 @@ function oddWeaponsHtml(T){
   return oddHtml;
 }
 const wbs = list => list.map(([t, c]) => `<span class="wb ${c}">${esc(t)}</span>`).join("");
+// ------------------------------------------------------------------ KI-Agent (optional, eigener Anthropic-Key)
+// Läuft komplett im Browser: Anfragen gehen direkt an api.anthropic.com (kein Server dazwischen).
+// Bewusst ohne SDK: die Seite hat keinen Build-Schritt, und Fremd-Code von einem CDN soll nicht neben dem Key laufen.
+const AI_MODELS = {
+  "claude-sonnet-5-5": {label: "Sonnet 5.5", in: 2, out: 10, fallback: true},
+  "claude-opus-5-5":   {label: "Opus 5.5",   in: 4, out: 20, fallback: true},
+  "claude-haiku-5-5":  {label: "Haiku 5.5",  in: 0.1, out: 0.5, fallback: false},
+};
+const aiCfg = () => ({on: false, model: "claude-sonnet-5-5", remember: false, ...(store.get("ai") || {})});
+const aiOn = () => !!aiCfg().on;
+function aiKey(){
+  try{ return sessionStorage.getItem("oplScout:aikey") || store.get("aikey") || ""; }catch(e){ return store.get("aikey") || ""; }
+}
+function aiSetKey(k, remember){
+  try{ sessionStorage.removeItem("oplScout:aikey"); }catch(e){}
+  store.set("aikey", null);
+  if(!k) return;
+  if(remember) store.set("aikey", k);
+  else try{ sessionStorage.setItem("oplScout:aikey", k); }catch(e){}
+}
+function openAiDlg(){
+  const c = aiCfg(), d = $("#aidlg");
+  $("#aion").checked = c.on; $("#aimodel").value = AI_MODELS[c.model] ? c.model : "claude-sonnet-5-5";
+  $("#airemember").checked = c.remember; $("#aikey").value = "";
+  $("#aikey").placeholder = aiKey() ? "Key gespeichert – leer lassen, um ihn zu behalten" : "sk-ant-…";
+  const sync = () => { $("#aiset").setAttribute("aria-disabled", String(!$("#aion").checked)); $("#airemwarn").style.display = $("#airemember").checked ? "" : "none"; };
+  $("#aion").onchange = sync; $("#airemember").onchange = sync; sync();
+  $("#aimsg").textContent = "";
+  $("#aicancel").onclick = () => d.close();
+  $("#aiforget").onclick = () => { aiSetKey("", false); $("#aikey").placeholder = "sk-ant-…"; $("#aimsg").textContent = "Key gelöscht."; };
+  $("#aisave").onclick = () => {
+    const on = $("#aion").checked, remember = $("#airemember").checked, typed = $("#aikey").value.trim();
+    if(typed && !/^sk-ant-/.test(typed)){ $("#aimsg").textContent = "Das sieht nicht nach einem Anthropic-Key aus (beginnt mit sk-ant-)."; return; }
+    const key = typed || aiKey();
+    store.set("ai", {on, model: $("#aimodel").value, remember});
+    aiSetKey(on ? key : "", remember);   // ausgeschaltet: Key wird verworfen
+    d.close();
+    if(curPrep && document.querySelector("#detail .pvs")) renderPrep(...curPrep);   // offene Vorbereitung neu zeichnen
+  };
+  d.showModal();
+}
+let curPrep = null;   // zuletzt gezeigte Vorbereitung (für Neuzeichnen nach Einstellungen)
+const aiChats = new Map();   // Gespräch je Paarung, bleibt beim Neuzeichnen erhalten
+
+// Teamdaten fürs Modell verdichten: Verlaufs-Arrays, URLs und Zeitstempel weg
+const AI_DROP = new Set(["history", "tracker_url", "updated", "opl_url", "url", "logo", "vods", "per", "card", "icon", "img", "wb", "wk"]);
+function aiPrune(o){
+  if(Array.isArray(o)) return o.map(aiPrune);
+  if(o && typeof o === "object") return Object.fromEntries(Object.entries(o).filter(([k]) => !AI_DROP.has(k)).map(([k, v]) => [k, aiPrune(v)]));
+  return o;
+}
+function aiTeamJSON(T){
+  const mt = league.teams.find(t => t.id === String(T.id));
+  const o = aiPrune({id: T.id, name: T.name, table: mt ? {group: mt.group, rank: mt.rank, zone: mt.zone, stats: mt.stats} : null,
+    city: cityOf(T.id) || null, members: T.members, ranked: T.stats, opl: T.opl});
+  (o.members || []).forEach(m => { const b = banOf(T, m); if(b) m.ban = b.kind === "season" ? "Saisonsperre" : `gesperrt, noch ${b.left} Spieltag(e)`; });
+  return JSON.stringify(o);
+}
+const AI_TOOLS = [
+  {name: "league_table", description: "Tabelle der aktuellen Liga: alle Teams mit ID, Gruppe, Platz, Zone und Bilanz. Nutze sie, um Team-IDs für team_details zu finden.",
+   strict: true, input_schema: {type: "object", properties: {}, required: [], additionalProperties: false}},
+  {name: "team_details", description: "Alle Daten eines Teams dieser Liga (Kader, Ranked-Ränge, Liga-Stats je Spieler, Map-Pool mit Pick/Ban, Matches mit Veto, Rundendaten-Tendenzen). Für Teams, gegen die der Gegner gespielt hat.",
+   strict: true, input_schema: {type: "object", properties: {team_id: {type: "string", description: "Team-ID aus league_table oder aus opp.id eines Matches"}}, required: ["team_id"], additionalProperties: false}},
+  {name: "match_rounds", description: "Rundenverlauf eines gespielten Matches (nur wenn das Match in den Team-Daten hd: 1 hat): je Map alle Runden mit Sieger, Rundenende, Loadout beider Teams, First Blood, Plant (Site, Spieler, Zeit) sowie das Scoreboard je Spieler mit Agent.",
+   strict: true, input_schema: {type: "object", properties: {match_id: {type: "string", description: "Match-ID aus opl.matches[].id"}}, required: ["match_id"], additionalProperties: false}},
+];
+async function aiRunTool(name, input){
+  if(name === "league_table")
+    return JSON.stringify({league: league.title, teams: league.teams.map(t => ({id: t.id, name: t.name, group: t.group, rank: t.rank, zone: t.zone, stats: t.stats}))});
+  if(name === "team_details"){
+    const id = String(input.team_id || "");
+    if(!league.teams.some(t => t.id === id)) throw new Error(`Team ${id} ist nicht in dieser Liga – IDs stehen in league_table.`);
+    return aiTeamJSON(await getJSON(teamPath(id)));
+  }
+  if(name === "match_rounds"){
+    const id = String(input.match_id || "").replace(/\D/g, "");
+    const m = await getJSON(`data/match-${id}.json`).catch(() => null);
+    if(!m) throw new Error(`Für Match ${id} gibt es keine Rundendaten.`);
+    return JSON.stringify(aiPrune({...m, maps: (m.maps || []).map(x => ({...x, rounds: (x.rounds || []).map(r => { const {wp, ...rest} = r; return rest; })}))}));
+  }
+  throw new Error(`Unbekanntes Werkzeug ${name}`);
+}
+const AI_SYSTEM = `Du bist Analyst für ein Team der Uniliga (deutsche Hochschul-Liga) in VALORANT und bereitest ein Ligamatch vor.
+Antworte auf Deutsch, direkt an das Team gerichtet ("ihr"). Stütze jede Aussage auf die gelieferten Daten und nenne die Zahlen dazu; erfinde nichts.
+Wenige Daten (z. B. unter 3 Maps oder unter 5 Runden) benennst du als unsicher. Wenn dir etwas fehlt, hol es dir mit den Werkzeugen, statt zu raten.
+
+Format: Markdown mit ##-Überschriften und kurzen Aufzählungen, keine Tabellen, keine Emojis. Erster Bericht etwa 400–700 Wörter, Rückfragen kürzer.
+Aufbau des ersten Berichts:
+## Kurzfazit (2–3 Sätze)
+## Veto-Plan (Bans und Pick mit Begründung, Ausweichmap, erwartete Gegner-Wahl)
+## Je erwarteter Map: Tendenzen des Gegners und konkrete Konter (Angriff und Verteidigung)
+## Schlüsselspieler des Gegners (wen stoppen, wie)
+## Eure Stärken und Baustellen
+## Checkliste fürs Match (3–6 Punkte)
+
+Datenfelder:
+- opl.maps[map]: pick/ban (eigene Picks/Bans), opp_pick/opp_ban (Gegner-Wahl gegen dieses Team), decider, played, won, rw/rl (Runden gewonnen/verloren), atk/def, comp (gespielte Agent-Kombinationen).
+- opl.matches[]: Ergebnis, veto (action, map, by: self = dieses Team, opp = Gegner, side), maps mit Rundenstand; hd: 1 = Rundendaten vorhanden (match_rounds).
+- opl.players[name]: Liga-Stats (maps, acs, k/d/a, kd, econ, fb = First Bloods, winrate, agents).
+- opl.hd.maps[map] (Rundendaten, Paare sind [gewonnen, gesamt]): atk/def Runden, pistol, fk (Runden mit eigenem First Kill), thrifty, after_pl (Kauf nach verlorener Pistol: [gewonnen, Anzahl]), op (Runden mit Operator, gesamt), plant[site] = [nach eigenem Plant gewonnen, Plants], retake[site] = [nach gegnerischem Plant gewonnen, gegnerische Plants], buy[Kaufart].
+- opl.hd.players[name]: n Maps, r Runden, adr, kast, hs, fk/fd (First Kills/Deaths), mk Multikills [2k,3k,4k,5k], cl Clutches gewonnen [1v1..1v5], cs Spike-Clutches, pl Plants, df Defuses.
+- ranked[riot_id]: aktueller Rang (current), Peak und letzte Competitive-Spiele (recent).
+- members[].ban: gesperrter Spieler, fällt aus.
+- Kaufarten: Eco < 5.000, Semi-Eco < 10.000, Semi-Buy < 20.000, Full Buy ab 20.000 Loadout. Thrifty = Runde mit mind. 12.500 weniger Loadout gewonnen.`;
+
+function aiContext(ctx){
+  const {A, B, entry, bo, date, nameA, nameB, firstIsA, rec, steps} = ctx;
+  const why = r => (r.why || []).map(w => w[0]).join(", ");
+  const veto = steps.map((s, i) => `${i + 1}. ${s.act === "decider" ? "Decider" : (s.act === "ban" ? "Ban " : "Pick ") + (s.actor === "A" ? nameA : nameB)}: ${cap(s.map)}`).join("\n");
+  return `Liga: ${league.title}
+Match: ${nameA} (wir) gegen ${nameB}${date ? `, ${date}` : ""}, BO${bo}${bo === 2 ? " (Unentschieden möglich)" : ""}. Beim Veto beginnt ${firstIsA ? nameA : nameB}.
+${entry?.id ? `OPL-Match-ID: ${entry.id}\n` : ""}
+Einschätzung der Seite (einfaches Modell aus Map-Bilanzen und bisherigem Pick-/Ban-Verhalten):
+- Bannen: ${rec.bans.map(r => `${cap(r.mp)} (${why(r)})`).join("; ") || "–"}
+- Picken: ${rec.picks.map(r => `${cap(r.mp)} (${why(r)})`).join("; ") || "–"}
+- Wahrscheinliches Veto:
+${veto || "zu wenig Daten"}
+
+Daten ${nameA} (wir):
+${aiTeamJSON(A)}
+
+Daten ${nameB} (Gegner):
+${aiTeamJSON(B)}`;
+}
+
+async function aiCall(model, messages){
+  const m = AI_MODELS[model] || AI_MODELS["claude-sonnet-5-5"];
+  const body = {model, max_tokens: 16000, system: AI_SYSTEM, tools: AI_TOOLS, messages,
+                cache_control: {type: "ephemeral"}, output_config: {effort: "medium"}};
+  const headers = {"content-type": "application/json", "x-api-key": aiKey(), "anthropic-version": "2023-06-01",
+                   "anthropic-dangerous-direct-browser-access": "true"};
+  if(m.fallback){ body.fallbacks = "default"; headers["anthropic-beta"] = "server-side-fallback-2026-07-01"; }   // Ablehnung → Anthropic übernimmt mit Ersatzmodell
+  let r;
+  try{ r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST", headers, body: JSON.stringify(body)}); }
+  catch(e){ throw new Error("Keine Verbindung zu api.anthropic.com (Netzwerk oder Blocker)."); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok){
+    const msg = j?.error?.message || `HTTP ${r.status}`;
+    throw new Error(r.status === 401 ? "API-Key ungültig – unter „KI-Agent“ prüfen." : r.status === 403 ? `Keine Berechtigung: ${msg}`
+      : r.status === 429 ? "Rate-Limit erreicht – kurz warten und erneut versuchen." : r.status === 529 || r.status >= 500 ? "Anthropic ist gerade überlastet – später erneut versuchen."
+      : `Anfrage abgelehnt: ${msg}`);
+  }
+  return j;
+}
+function aiCost(model, u){
+  const m = AI_MODELS[model] || AI_MODELS["claude-sonnet-5-5"];
+  return ((u.input_tokens || 0) * m.in + (u.cache_creation_input_tokens || 0) * m.in * 1.25 + (u.cache_read_input_tokens || 0) * m.in * 0.1 + (u.output_tokens || 0) * m.out) / 1e6;
+}
+// Agenten-Schleife: so lange Werkzeuge ausführen, bis das Modell fertig ist (höchstens 12 Runden)
+async function aiLoop(chat, onStatus){
+  for(let turn = 0; turn < 12; turn++){
+    onStatus(turn ? "denkt weiter…" : "liest die Daten…");
+    const res = await aiCall(chat.model, chat.messages);
+    chat.messages.push({role: "assistant", content: res.content});
+    for(const k of ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]) chat.usage[k] = (chat.usage[k] || 0) + (res.usage?.[k] || 0);
+    chat.cost += aiCost(res.model || chat.model, res.usage || {});
+    const text = res.content.filter(b => b.type === "text").map(b => b.text).join("\n\n").trim();
+    if(res.stop_reason === "tool_use"){
+      const calls = res.content.filter(b => b.type === "tool_use");
+      onStatus(calls.map(c => c.name === "team_details" ? `lädt Team ${league.teams.find(t => t.id === String(c.input?.team_id))?.name || c.input?.team_id}`
+        : c.name === "match_rounds" ? `lädt Runden von Match ${c.input?.match_id}` : "lädt die Tabelle").join(", ") + "…");
+      const results = await Promise.all(calls.map(async c => {
+        try{ return {type: "tool_result", tool_use_id: c.id, content: await aiRunTool(c.name, c.input || {})}; }
+        catch(e){ return {type: "tool_result", tool_use_id: c.id, content: e.message, is_error: true}; }
+      }));
+      chat.messages.push({role: "user", content: results});
+      continue;
+    }
+    if(res.stop_reason === "refusal") return text || "Die Anfrage wurde vom Modell abgelehnt.";
+    if(res.stop_reason === "max_tokens") return (text ? text + "\n\n" : "") + "*(Antwort wurde wegen Länge abgeschnitten.)*";
+    return text || "*(keine Antwort)*";
+  }
+  return "*(Abgebrochen: zu viele Werkzeug-Aufrufe.)*";
+}
+// sehr kleines Markdown → HTML (Überschriften, Listen, fett/kursiv, Code); alles vorher escaped
+function aiMd(md){
+  const inl = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  const out = []; let list = null, para = [];
+  const flushP = () => { if(para.length){ out.push(`<p>${para.map(inl).join("<br>")}</p>`); para = []; } };
+  const flushL = () => { if(list){ out.push(`<${list.t}>${list.items.map(i => `<li>${inl(i)}</li>`).join("")}</${list.t}>`); list = null; } };
+  for(const raw of String(md).split("\n")){
+    const line = raw.trimEnd(); let m;
+    if(!line.trim()){ flushP(); flushL(); continue; }
+    if((m = /^(#{1,4})\s+(.*)$/.exec(line))){ flushP(); flushL(); const n = Math.min(4, m[1].length + 1); out.push(`<h${n}>${inl(m[2])}</h${n}>`); continue; }
+    if((m = /^\s*[-*•]\s+(.*)$/.exec(line)) || (m = /^\s*(\d+)[.)]\s+(.*)$/.exec(line))){
+      flushP(); const t = /^\s*\d/.test(line) ? "ol" : "ul", item = m[2] ?? m[1];
+      if(!list || list.t !== t){ flushL(); list = {t, items: []}; }
+      list.items.push(t === "ol" ? m[2] : m[1]); continue;
+    }
+    if(list && /^\s{2,}/.test(raw)){ list.items[list.items.length - 1] += " " + line.trim(); continue; }
+    flushL(); para.push(line);
+  }
+  flushP(); flushL();
+  return out.join("");
+}
+// „Für Claude kopieren“: Anleitung + Daten als ein Text für den eigenen Claude-Chat (ohne Werkzeuge)
+async function aiCopy(ctx, btn){
+  const sys = AI_SYSTEM.replace(" Wenn dir etwas fehlt, hol es dir mit den Werkzeugen, statt zu raten.", " Weitere Daten (andere Teams, Rundenverläufe) hast du nicht; sag, wenn dir etwas fehlt.")
+    .replace(/; hd: 1 = Rundendaten vorhanden \(match_rounds\)/, "");
+  const text = `${sys}\n\n---\n\n${aiContext(ctx)}\n\n---\n\nErstelle den Scouting-Bericht für ${ctx.nameA} gegen ${ctx.nameB}.`;
+  let ok = false;
+  try{ await navigator.clipboard.writeText(text); ok = true; }catch(e){
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select();
+    try{ ok = document.execCommand("copy"); }catch(e2){} ta.remove(); }
+  const old = btn.textContent;
+  btn.textContent = ok ? "Kopiert ✓ – in Claude einfügen" : "Kopieren fehlgeschlagen";
+  setTimeout(() => { btn.textContent = old; }, 2500);
+}
+function aiMount(ctx){
+  const box = $("#aibox"); if(!box) return;
+  const id = `${league.id}|${ctx.A.id}|${ctx.B.id}`;
+  const cfg = aiCfg(), model = AI_MODELS[cfg.model] ? cfg.model : "claude-sonnet-5-5";
+  const chat = aiChats.get(id);
+  const draw = (status = "", err = "") => {
+    const c = aiChats.get(id);
+    const copyBtn = `<button class="${aiKey() ? "ghost " : ""}" id="aicopy" title="Daten beider Teams und eine Anleitung in die Zwischenablage kopieren – in deinem eigenen Claude-Chat einfügen">Für Claude kopieren</button>`;
+    const bindCopy = () => { const b = $("#aicopy"); if(b) b.onclick = () => aiCopy(ctx, b); };
+    if(!aiKey()){
+      box.innerHTML = `<div class="aihead"><span class="sub">Kopiert die Daten beider Teams mit Anleitung – in <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai ↗</a> einfügen, dort entsteht der Bericht.
+        Direkt hier geht es mit eigenem API-Key (<a href="#" id="aisetup">eintragen</a>).</span>${copyBtn}</div>`;
+      $("#aisetup").onclick = e => { e.preventDefault(); openAiDlg(); }; bindCopy(); return;
+    }
+    if(!c){
+      box.innerHTML = `<div class="aihead"><span class="sub">Der Agent liest die Daten beider Teams (und bei Bedarf weitere Teams und Rundenverläufe) und schreibt einen Scouting-Bericht.
+        Modell: <b>${esc(AI_MODELS[model].label)}</b> · Kosten auf deinem Anthropic-Konto. Ohne Kosten: kopieren und in deinen Claude-Chat einfügen.</span>${copyBtn}<button id="aistart">Bericht erstellen</button></div>${err ? `<div class="aierr">${esc(err)}</div>` : ""}`;
+      $("#aistart").onclick = () => start(); bindCopy(); return;
+    }
+    const parts = [];
+    let first = true;
+    for(const m of c.messages){
+      if(m.role === "user"){
+        const q = typeof m.content === "string" ? m.content : null;
+        if(q != null && !first) parts.push(`<div class="aiq">${esc(m._q || q)}</div>`);
+        first = false;
+      }else{
+        const t = (m.content || []).filter(b => b.type === "text").map(b => b.text).join("\n\n").trim();
+        if(t) parts.push(`<div class="aiout">${aiMd(t)}</div>`);
+      }
+    }
+    box.innerHTML = `${parts.join("")}
+      ${err ? `<div class="aierr">${esc(err)}</div>` : ""}
+      <div class="aistat">${c.busy ? `<span class="spin"></span><span>${esc(AI_MODELS[c.model]?.label || c.model)} ${esc(status)}</span>`
+        : `<span>${esc(AI_MODELS[c.model]?.label || c.model)} · ${Math.round((c.usage.input_tokens || 0) + (c.usage.cache_read_input_tokens || 0) + (c.usage.cache_creation_input_tokens || 0)).toLocaleString("de-DE")} Tokens gelesen, ${(c.usage.output_tokens || 0).toLocaleString("de-DE")} geschrieben · ca. ${(c.cost * 100).toLocaleString("de-DE", {maximumFractionDigits: 1})} Cent</span>
+          <button class="ghost tiny" id="aireset" title="Gespräch verwerfen und neu beginnen">Neu</button>`}</div>
+      ${c.busy ? "" : `<div class="aiask"><textarea id="aiq" rows="1" placeholder="Rückfrage, z. B. „Wie spielen sie Retakes auf Haven?“"></textarea><button id="aisend">Fragen</button></div>`}`;
+    if(c.busy) return;
+    $("#aireset").onclick = () => { aiChats.delete(id); draw(); };
+    const send = () => { const q = $("#aiq").value.trim(); if(q) ask(q); };
+    $("#aisend").onclick = send;
+    $("#aiq").onkeydown = e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); } };
+  };
+  const run = async c => {
+    c.busy = true; draw("liest die Daten…");
+    let err = "";
+    // gezeichnet wird über c.redraw: nach einem Neuzeichnen der Vorbereitung zeigt die neue Box den Fortschritt
+    const show = (st, er) => { if(aiChats.get(id) === c || er) c.redraw?.(st, er); };
+    try{ await aiLoop(c, st => show(st)); }
+    catch(e){ err = e.message; }
+    c.busy = false;
+    // fehlgeschlagene Anfrage: Gespräch auf den letzten vollständigen Stand zurücksetzen (endet mit einer Antwort)
+    if(err){ while(c.messages.length && !(c.messages[c.messages.length - 1].role === "assistant" && c.messages[c.messages.length - 1].content.every(b => b.type !== "tool_use"))) c.messages.pop();
+      if(!c.messages.length) aiChats.delete(id); }
+    show("", err);
+  };
+  const start = () => {
+    const c = {model, messages: [{role: "user", content: [{type: "text", text: aiContext(ctx)},
+      {type: "text", text: `Erstelle den Scouting-Bericht für ${ctx.nameA} gegen ${ctx.nameB}.`}]}], usage: {}, cost: 0, busy: false};
+    c.redraw = draw; aiChats.set(id, c); run(c);
+  };
+  const ask = q => { const c = aiChats.get(id); c.messages.push({role: "user", content: q}); run(c); };
+  if(chat) chat.redraw = draw;
+  draw(chat?.busy ? "arbeitet…" : "");
+}
+
 function renderPrep(A, mtA, B, mtB, entry){
+  curPrep = [A, mtA, B, mtB, entry];
   const pA = mapProfile(A), pB = mapProfile(B);
   const pool = [...new Set([...pA.maps, ...pB.maps])];
   const bo = entry?.format ? (+(/BO(\d)/i.exec(entry.format) || [0, 0])[1] || bestOf(A.opl)) : bestOf(A.opl);
@@ -3300,6 +3617,7 @@ function renderPrep(A, mtA, B, mtB, entry){
       {html: `vs <select id="prepopp" aria-label="Gegner">${league.teams.filter(t => t.id !== mtA?.id).map(t => `<option value="${esc(t.id)}"${t.id === String(B.id) ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>`}])}
     <h2 class="ptitle">Match-Vorbereitung</h2>
     <div class="pvs">${tcell(mtA, sumA, nameA)}<div class="vs">vs<div class="sub">${esc(date)}</div><div class="sub">BO${bo}${bo === 2 ? " · Unentschieden möglich" : ""}</div></div>${tcell(mtB, sumB, nameB)}</div>
+    ${aiOn() ? `<div class="sechead"><h3>KI-Vorbereitung ${tip("Optionaler KI-Agent mit deinem eigenen Anthropic-Key (Einstellung „KI-Agent“ unten in der Seitenleiste). Er liest die Daten beider Teams und kann weitere Teams und Match-Details nachladen.")}</h3></div><div class="aibox" id="aibox"></div>` : ""}
 
     <div class="sechead"><h3>Empfehlung für ${esc(nameA)} ${tip(`Ohne Spiele auf einer Map gilt 50 %.`)}</h3></div>
     <div class="recs">
@@ -3334,6 +3652,7 @@ function renderPrep(A, mtA, B, mtB, entry){
     ${vodSection(B, nameB)}`;
 
   document.querySelectorAll(".duel .pp.plink").forEach(el => el.onclick = () => openPlayerById(el.dataset.team, el.dataset.key));
+  if(aiOn()) aiMount({A, mtA, B, mtB, entry, bo, date, nameA, nameB, firstIsA, rec, steps});
   const simKey = [A.id, B.id, firstIsA, pool.join()].join("|");
   if(prepSim.key !== simKey) prepSim = {key: simKey, picks: []};
   const drawSim = () => {
@@ -4313,6 +4632,7 @@ async function openUrl(){
   $("#meedit").onclick = () => { setMenu(false); openMe(); };
   $("#privlink").onclick = e => { e.preventDefault(); $("#privdlg").showModal(); };
   $("#privclose").onclick = () => $("#privdlg").close();
+  $("#ailink").onclick = e => { e.preventDefault(); openAiDlg(); };
   $("#dccopy").onclick = async () => { const b = $("#dccopy"), sp = b.querySelector("span"), u = b.dataset.user;
     let ok = false;
     try{ await navigator.clipboard.writeText(u); ok = true; }catch(e){
@@ -4324,6 +4644,7 @@ async function openUrl(){
   $("#privclear").onclick = () => {
     if(!confirm("Alle gespeicherten Einstellungen dieser Seite (inkl. Mein Team und Login) in diesem Browser löschen?")) return;
     try{ Object.keys(localStorage).filter(k => k.startsWith("oplScout:")).forEach(k => localStorage.removeItem(k)); }catch(e){}
+    try{ sessionStorage.removeItem("oplScout:aikey"); }catch(e){}
     location.reload();
   };
   drawMe();
