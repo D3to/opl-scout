@@ -994,25 +994,50 @@
   #sres .sl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #sres .ss{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;max-width:50%}
   @media (max-width:900px){ #searchbtn kbd,#searchbtn .st{display:none} }
   /* Teamstärke / Siegchance */
-  .wchance{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin-bottom:8px}
-  .wchance .wl{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px} .wchance .wl b{font-size:17px;font-variant-numeric:tabular-nums}
-  .chbar{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden} .chbar i{display:block;min-width:2px} .chbar .a{background:var(--acc)} .chbar .d{background:var(--mut);opacity:.45} .chbar .b{background:var(--link)}
   .bs.pc{font-size:11px;font-weight:500;color:var(--mut)}
-  .strrow{display:grid;grid-template-columns:24px 22px minmax(90px,220px) minmax(60px,1fr) 46px 52px 74px;gap:8px;align-items:center;padding:4px 6px;font-size:13px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-  .strrow img{width:20px;height:20px;object-fit:contain} .strrow .tlink{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .strrow .n{text-align:right}
-  .strrow .sb{height:7px;border-radius:4px;background:var(--panel2);overflow:hidden} .strrow .sb i{display:block;height:100%;background:var(--link);border-radius:4px} .strrow.hd{color:var(--mut);font-size:11.5px}
-  @media (max-width:600px){ .strrow{grid-template-columns:20px 20px minmax(0,1fr) 42px 40px} .strrow .sb,.strrow .pl{display:none} }
-  #strchart svg{display:block}
-  /* Economy */
-  .ecos{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
-  .ecoc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
-  .ecoc h4{margin:0 0 7px;font-size:13px;display:flex;justify-content:space-between;gap:8px} .ecoc h4 .sub{font-weight:400}
-  .ecor{display:grid;grid-template-columns:44px 1fr 64px;gap:8px;align-items:center;font-size:12px;margin-top:5px;font-variant-numeric:tabular-nums} .ecor > :last-child{text-align:right}
-  .ecobar{display:flex;gap:1px;height:18px;border-radius:4px;overflow:hidden} .ecobar .reco{min-width:0;height:100%;border-radius:0;overflow:hidden} .ecor.lg .ecobar{height:12px;opacity:.6}
-  .ecobar .be,.ecoleg .be{background:color-mix(in srgb, var(--mut) 38%, transparent);color:var(--txt)} .ecobar .bse,.ecoleg .bse{background:color-mix(in srgb, var(--warn) 34%, transparent);color:var(--txt)}
-  .ecobar .bsb,.ecoleg .bsb{background:color-mix(in srgb, var(--zrel) 62%, transparent);color:var(--txt)} .ecobar .bf,.ecoleg .bf{background:color-mix(in srgb, var(--good) 48%, transparent);color:var(--txt)}
-  .ecot{width:100%;font-size:12.5px;border-collapse:collapse} .ecot td,.ecot th{padding:4px 2px;border-bottom:1px solid var(--line)} .ecot th{color:var(--mut);font-weight:500;font-size:11.5px} .ecot .num{text-align:right}
-  .ecoleg{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 2px;font-size:12px;color:var(--mut)} .ecoleg span{display:inline-flex;gap:5px;align-items:center} .ecoleg .reco{width:22px;height:14px}
+  .wchance{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px 7px;margin-bottom:8px}
+  .chbar{display:flex;gap:2px;height:18px} .chbar span{display:flex;align-items:center;justify-content:center;min-width:3px;overflow:hidden;white-space:nowrap;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums;color:var(--bg)}
+  .chbar .a{background:var(--acc);border-radius:4px 0 0 4px} .chbar .b{background:var(--link);border-radius:0 4px 4px 0} .chbar .d{background:var(--panel2);color:var(--txt)}
+  .chleg{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:5px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums} .chleg > :last-child{text-align:right}
+  .chleg > span:not(.m){overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .chleg b{color:var(--txt);font-weight:600} .chleg .m{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  /* Kraftranking: Strecke vom Saisonstart (Ring) bis heute (Punkt) auf gemeinsamer Skala */
+  .strlist{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 12px 6px}
+  .strrow{display:grid;grid-template-columns:18px 18px minmax(110px,200px) minmax(110px,1fr) 38px 40px 70px;column-gap:9px;align-items:center;height:23px;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .strrow:not(.hd):hover{background:var(--panel2);box-shadow:-6px 0 0 var(--panel2),6px 0 0 var(--panel2)} .strrow.hd{color:var(--mut);font-size:11px;height:22px}
+  .strrow img{width:17px;height:17px;object-fit:contain} .strrow .tlink{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .strrow .n{text-align:right}
+  .strack{position:relative;height:100%;margin:0 8px} .strack > *{position:absolute;top:50%}
+  .strack .g{top:0;bottom:0;width:1px;background:var(--line)} .strack .g.avgv{width:0;background:none;border-left:1.5px dashed var(--mut)}
+  .strack .gl{transform:translate(-50%,-50%);font-size:11px;white-space:nowrap}
+  .strack{container-type:inline-size} .strack .ln{height:3px;margin-top:-1.5px;border-radius:2px} .strack .ln.up{background:var(--good)} .strack .ln.dn{background:var(--bad)}
+  .strack .p0,.strack .p1{width:10px;height:10px;box-sizing:border-box;border-radius:50%;transform:translate(-50%,-50%)} .strack .p0{width:8px;height:8px;background:var(--panel);border:2px solid var(--mut)}
+  .strack .p1{width:11px;height:11px;background:var(--txt);border:2px solid var(--panel)}
+  .strfoot{display:flex;flex-wrap:wrap;gap:3px 14px;margin:5px 2px 0;font-size:11.5px;color:var(--mut)} .strfoot span{display:inline-flex;align-items:center;gap:6px}
+  .strfoot i{display:inline-block;box-sizing:border-box} .strfoot .k0{width:8px;height:8px;border:2px solid var(--mut);border-radius:50%} .strfoot .k1{width:9px;height:9px;background:var(--txt);border-radius:50%} .strfoot .kown{width:16px;height:2px;background:var(--txt)} .strfoot .kgh{width:16px;height:1px;background:var(--mut);opacity:.6} .strfoot .kup,.strfoot .kdn{width:8px;height:8px;border-radius:50%;background:var(--good)} .strfoot .kdn{background:var(--bad)} .strfoot .kl{width:16px;border-top:1.5px dashed var(--mut)}
+  @container (max-width:230px){ .strack .gl.mid{display:none} }
+  @media (max-width:700px){ .strrow{grid-template-columns:18px 17px minmax(0,1.2fr) minmax(56px,.8fr) 32px 34px;column-gap:7px;font-size:12px} .strrow .pl{display:none} }
+  /* Stärke-Verlauf */
+  #strchart{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden} #strchart svg{display:block}
+  #strchart .gr{stroke:var(--line)} #strchart .ax{font-size:11px;fill:var(--mut);font-variant-numeric:tabular-nums} #strchart .avgl{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:6 4}
+  #strchart .gh path{fill:none;stroke:var(--mut);stroke-width:1.25;opacity:.28} #strchart .gh .hit{stroke-width:9;opacity:0;pointer-events:stroke;cursor:pointer}
+  #strchart .gh:hover path:not(.hit),#strchart .gh.on path:not(.hit),#strchart .gh:focus path:not(.hit){stroke:var(--txt);opacity:.9;stroke-width:2} #strchart .gh:focus{outline:none}
+  #strchart .halo{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round} #strchart .own{fill:none;stroke:var(--txt);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+  #strchart .pt circle{stroke:var(--panel);stroke-width:2} #strchart .pt .hit{fill:transparent;stroke:none} #strchart .pt .up{fill:var(--good)} #strchart .pt .dn{fill:var(--bad)} #strchart .pt .st{fill:var(--mut)}
+  #strchart .pt{cursor:default} #strchart .pt:hover .m,#strchart .pt:focus .m{stroke:var(--txt)} #strchart .pt:focus{outline:none} #strchart .now{font-size:14px;font-weight:700;fill:var(--txt)}
+  /* Economy: Kaufstufen als einfarbige Reihe (dunkel → hell = mehr Geld), geprüft auf Abstand und Farbenblindheit */
+  .ecos{--e1:#3f5677;--e2:#4f7fc0;--e3:#7fb0f5;--e4:#c3dcff;--i1:#fff;--i2:#fff;--i3:#0f1218;--i4:#0f1218;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:10px;align-items:stretch}
+  :root[data-theme="light"] .ecos{--e1:#8fb2df;--e2:#5b8bd0;--e3:#2f69b8;--e4:#123f7d;--i1:#0f1218;--i2:#0f1218;--i3:#fff;--i4:#fff}
+  .ecoc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px 4px;display:flex;flex-direction:column} .ecoc h4{margin:0 0 2px;font-size:13px}
+  .ecoleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:3px;font-size:11.5px;color:var(--mut);min-height:16px} .ecoleg span{display:inline-flex;gap:6px;align-items:center} .ecoleg i{width:11px;height:11px;border-radius:2px;flex:none}
+  .ecoleg .kd{border-radius:50%;background:var(--txt)} .ecoleg .kt{width:3px;height:13px;border-radius:1px;background:var(--mut)}
+  .b1{background:var(--e1);color:var(--i1)} .b2{background:var(--e2);color:var(--i2)} .b3{background:var(--e3);color:var(--i3)} .b4{background:var(--e4);color:var(--i4)}
+  .ecor{display:grid;grid-template-columns:128px minmax(0,1fr) 74px;column-gap:12px;align-items:center;flex:1;min-height:36px;padding:2px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums} .ecor.hd{flex:none;min-height:0;padding:0 0 4px;border:0;color:var(--mut);font-size:11.5px}
+  .ecor small{display:block;color:var(--mut);font-size:11px;font-weight:400} .ecor > :last-child{text-align:right} .ecor b{font-size:13px}
+  .ecobar{display:flex;gap:2px;height:15px} .ecobar span{display:flex;align-items:center;justify-content:center;min-width:2px;overflow:hidden;font-size:11px;font-weight:600;white-space:nowrap;container-type:inline-size} .ecobar i{font-style:normal} @container (max-width:27px){ .ecobar i{display:none} } .ecobar span:first-child{border-radius:4px 0 0 4px} .ecobar span:last-child{border-radius:0 4px 4px 0} .ecobar span:only-child{border-radius:4px}
+  .ecobar.lg{height:4px;margin-top:2px;opacity:.75} .ecobar.lg span:first-child{border-radius:2px 0 0 2px} .ecobar.lg span:last-child{border-radius:0 2px 2px 0}
+  .ecot{position:relative;height:100%;min-height:30px;margin:0 7px} .ecot > *{position:absolute;top:50%} .ecot .g{top:-3px;bottom:-3px;width:1px;background:var(--line)} .ecot .gl{transform:translate(-50%,-50%);font-size:11px;white-space:nowrap}
+  .ecot .ln{height:3px;margin-top:-1.5px} .ecot .ln.up{background:var(--good)} .ecot .ln.dn{background:var(--bad)} .ecot .ln.eq{background:var(--mut)}
+  .ecot .tk{width:3px;height:14px;margin:-7px 0 0 -1.5px;border-radius:1px;background:var(--mut)} .ecot .dt{width:12px;height:12px;box-sizing:border-box;border-radius:50%;background:var(--txt);border:2px solid var(--panel);transform:translate(-50%,-50%)} .ecot .dt.few{background:var(--panel);border-color:var(--txt)}
+  .ecor.hd .ecot{min-height:14px} @media (max-width:480px){ .ecor{grid-template-columns:112px minmax(0,1fr) 62px;column-gap:8px} }
   dialog::backdrop{background:rgba(0,0,0,.6)}
   .dlg{padding:20px}
   .dlg h3{margin:0 0 12px}
@@ -1847,7 +1872,7 @@ function renderTeam(team, mt){
   const rb = $("#teamrefresh");
   if(rb) rb.onclick = () => auth?.mode === "admin" ? adminRefreshTeam(team.id || curTeam) : localRefreshTeam(team, mt);
   const lb = $("#teamlogin"); if(lb) lb.onclick = openLogin;
-  strTeam = full; drawStrength();
+  strTeam = full; strRO.disconnect(); if($("#strchart")) strRO.observe($("#strchart"));
   $("#back").onclick = () => showDetail(false);
   document.querySelectorAll("#players th[data-ps]").forEach(h => h.onclick = () => {
     const k = h.dataset.ps;
@@ -4708,7 +4733,7 @@ async function openUrl(){
 })();
 
 // ================================================================== Teamstärke (Elo) und Siegchance
-// Berechnung in build.py (export_strength): data/strength.json = {scale, tau, teams: {id: {r0, r, h: [[Match, danach, Änderung, Vorsprung davor]]}}}
+// Berechnung in build.py (export_strength): data/strength.json = {scale, tau, teams: {id: {r0, r, h: [[Match, danach, Änderung, Vorsprung davor, Startzeit]]}}}
 let STR = null, strTeam = null;
 const pc = p => `${Math.min(99, Math.max(1, Math.round(100 * p)))} %`;
 const boOf = (format, o = null) => +(/BO(\d)/i.exec(format || "") || [])[1] || (o ? bestOf(o) : league?.overview?.bo || 3);
@@ -4735,42 +4760,82 @@ const chanceTip = c => `BO${c.bo}: Sieg ${pc(c.w)}${c.bo === 2 ? ` · Unentschie
 function chanceHtml(a, b, bo, nameA, nameB){
   const c = chance(String(a), String(b), bo);
   if(!c) return "";
-  return `<div class="wchance"><div class="wl"><span><b>${pc(c.w)}</b> <span class="sub">Sieg ${esc(nameA)}</span></span>${bo === 2 ? `<span><b>${100 - Math.round(100 * c.w) - Math.round(100 * c.l)} %</b> <span class="sub">1:1</span></span>` : ""}<span><span class="sub">Sieg ${esc(nameB)}</span> <b>${pc(c.l)}</b></span></div>
-    <div class="chbar" role="img" aria-label="${esc(chanceTip(c))}"><i class="a" style="flex:${c.w}"></i>${bo === 2 ? `<i class="d" style="flex:${c.d}"></i>` : ""}<i class="b" style="flex:${c.l}"></i></div>
-    <div class="sub" style="margin-top:6px">Stärke ${c.a} gegen ${c.b} ${tip("Elo aus allen Ligaergebnissen seit Winter 23/24: Siege gegen starke Teams und hohe Siege zählen mehr. Veto, Kaderwechsel und Ausfälle sind nicht berücksichtigt. Im Rückblick waren rund 65 % der Maps richtig vorhergesagt.")}</div></div>`;
+  const lo = Math.min(99, Math.max(1, Math.round(100 * c.w))), hi = bo === 2 ? Math.min(99, Math.max(1, Math.round(100 * c.l))) : 100 - lo, mid = 100 - lo - hi;
+  const seg = (cls, p) => `<span class="${cls}" style="flex:${p} 1 0">${p >= 10 ? (cls === "d" && p >= 20 ? "1:1 · " : "") + p + " %" : ""}</span>`, small = p => p < 10 ? ` ${p} %` : "";
+  return `<div class="wchance"><div class="chbar" role="img" aria-label="${esc(chanceTip(c))}">${seg("a", lo)}${bo === 2 ? seg("d", mid) : ""}${seg("b", hi)}</div>
+    <div class="chleg"><span title="${esc(nameA)}">${small(lo).trim()} <b>${esc(nameA)}</b></span><span class="m">Elo ${c.a} : ${c.b} ${tip(`Siegchance${bo === 2 ? ", Mitte = 1:1" : ""}, berechnet aus der Teamstärke (Elo) aller Ligaergebnisse seit Winter 23/24. Siege gegen starke Teams und hohe Siege zählen mehr. Veto, Kaderwechsel und Ausfälle sind nicht berücksichtigt. Im Rückblick waren rund 65 % der Maps richtig vorhergesagt.`)}</span><span title="${esc(nameB)}">${small(hi).trim()} <b>${esc(nameB)}</b></span></div></div>`;
 }
 function strengthHtml(T){
   if(T.season || !STR?.teams[T.id]?.h.length) return "";
-  return `<div class="sechead"><h3>Teamstärke im Verlauf ${tip("Elo nach jedem Match dieser Season, gestrichelt = Liga-Ø heute. Start aus der Vorsaison, zum Startwert der Liga hin angeglichen. Alle Ligen nutzen dieselbe Skala.")}</h3></div><div id="strchart" class="scrollx"></div>`;
+  return `<div class="sechead"><h3>Teamstärke im Verlauf ${tip("Elo nach jedem Match dieser Season. Graue Linien: die anderen Teams der Liga (Klick öffnet das Team, am Handy zweimal tippen). Grün/rot = Stärke gewonnen/verloren. Start aus der Vorsaison, zum Startwert der Liga hin angeglichen.")}</h3></div><div id="strchart"></div>
+    <div class="strfoot"><span><i class="kown"></i>${esc(T.name)}</span><span><i class="kgh"></i>andere Teams der Liga</span><span><i class="kup"></i>Stärke gewonnen</span><span><i class="kdn"></i>verloren</span></div>`;
 }
 function drawStrength(){
   const box = $("#strchart"), x = STR?.teams[strTeam?.id];
   if(!box || !x || !box.clientWidth) return;
   const ms = Object.fromEntries((strTeam.opl?.matches || []).map(m => [m.id, m]));
-  const pts = [{r: x.r0}, ...x.h.map(([id, r, d, diff]) => ({id, r, d, diff, m: ms[id]}))], n = pts.length;
-  const rs = league.teams.map(t => STR.teams[t.id]?.r).filter(r => r != null), avg = rs.reduce((a, b) => a + b, 0) / rs.length;
-  const lo = Math.floor((Math.min(avg, ...pts.map(p => p.r)) - 15) / 50) * 50, hi = Math.ceil((Math.max(avg, ...pts.map(p => p.r)) + 15) / 50) * 50;
-  const W = Math.max(Math.min(box.clientWidth, 900), n * 34 + 60), H = 190, pl = 44, pr = 16, pt = 10, pb = 26;
-  const X = i => pl + i * (W - pl - pr) / (n - 1), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
-  const step = hi - lo > 250 ? 100 : 50;
+  const when = Object.fromEntries((league.history || []).map(m => [m.id, m.start])), at = ([id, , , , t]) => t || ms[id]?.start || when[id] || null;   // Wildcard-Matches stehen teils nur im Verlauf der anderen Liga
+  const own = x.h.map(q => ({id: q[0], r: q[1], d: q[2], diff: q[3], t: at(q), m: ms[q[0]]})).filter(p => p.t);
+  if(!own.length){ box.innerHTML = ""; return; }
+  const others = league.teams.filter(t => t.id !== String(strTeam.id) && STR.teams[t.id]).map(t => ({t, s: strOf(t.id), h: STR.teams[t.id].h.map(q => ({r: q[1], t: at(q)})).filter(p => p.t)
+    .filter((p, i, l) => !l[i + 1] || l[i + 1].t - p.t > 43200)}));   // mehrere Matches am selben Tag: nur der letzte Stand
+  const times = [...own, ...others.flatMap(o => o.h)].map(p => p.t), t1 = Math.max(...times), t0 = Math.min(...times) - Math.max(86400 * 2, (t1 - Math.min(...times)) * .07);
+  const all = [x.r0, ...own.map(p => p.r), ...others.flatMap(o => [o.s.r0, ...o.h.map(p => p.r)])];
+  const rs = league.teams.map(t => STR.teams[t.id]?.r).filter(r => r != null), avg = Math.round(rs.reduce((a, b) => a + b, 0) / rs.length);
+  const W = box.clientWidth, small = W < 520, H = small ? 176 : 200, pl = 42, pr = 54, pt = 10, pb = 38;
+  const lo = Math.floor((Math.min(...all) - 10) / 100) * 100, hi = Math.ceil((Math.max(...all) + 10) / 100) * 100, step = hi - lo > 600 ? 200 : 100;
+  const X = t => pl + (W - pl - pr) * (t - t0) / (t1 - t0 || 1), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+  // eigene Punkte: Matches am selben Tag etwas auseinanderziehen
+  const P = [{r: x.r0, x: X(t0)}, ...own.map(p => ({...p, x: X(p.t)}))];
+  const gap = Math.min(13, (W - pl - pr) / (P.length - 1));
+  for(let i = P.length - 2; i > 0; i--) P[i].x = Math.min(P[i].x, P[i + 1].x - gap);
+  for(let i = 1; i < P.length; i++) P[i].x = Math.max(P[i].x, P[i - 1].x + gap);
+  const path = pts => pts.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)},${b.toFixed(1)}`).join("");
   let g = "";
-  for(let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}</text>`;
+  for(let v = lo; v <= hi; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${pl - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}</text>`;
   const day = t => t ? new Date(t * 1000).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"}) : "";
-  const every = Math.ceil(48 / ((W - pl - pr) / (n - 1)));
-  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="formsvg" role="img" aria-label="Teamstärke von ${x.r0} auf ${x.r}">${g}
-    <line x1="${pl}" x2="${W - pr}" y1="${Y(avg)}" y2="${Y(avg)}" class="avg lg"/><path d="${pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.r).toFixed(1)}`).join("")}" class="line"/>
-    ${pts.map((p, i) => `<g class="pt"><circle cx="${X(i)}" cy="${Y(p.r)}" r="13" class="hit"/><circle cx="${X(i)}" cy="${Y(p.r)}" r="5"${i ? ` class="${p.d >= 0 ? "w" : "l"}"` : ' style="fill:var(--mut)"'}/><title>${i ? esc(`${day(p.m?.start)} vs ${p.m?.opp?.name || "?"}${p.m?.score ? ` ${p.m.score.join(":")}` : ""}\nStärke ${p.r} (${p.d > 0 ? "+" : ""}${p.d})\nvorher ${Math.abs(p.diff)} Punkte ${p.diff >= 0 ? "stärker" : "schwächer"} als der Gegner`) : `Start der Season: ${p.r}`}</title></g>${
-      i === 0 ? `<text x="${X(0)}" y="${H - 8}" text-anchor="middle" class="ax">Start</text>` : i % every === 0 ? `<text x="${X(i)}" y="${H - 8}" text-anchor="${i === n - 1 ? "end" : "middle"}" class="ax">${day(p.m?.start)}</text>` : ""}`).join("")}</svg>`;
+  // Achse: Gegner-Logo und Datum; bei Platzmangel zuerst Daten, dann Logos weglassen (letztes Match hat Vorrang)
+  let nl = Infinity, nd = Infinity, axis = "";
+  for(let i = P.length - 1; i > 0; i--){ const p = P[i], lg = league.teams.find(t => t.id === String(p.m?.opp?.id))?.logo;
+    if(lg && nl - p.x >= 20){ axis += `<image href="${esc(LOGO(lg))}" x="${p.x - 8}" y="${H - pb + 6}" width="16" height="16"/>`; nl = p.x; }
+    if(nd - p.x >= 40 && p.x - P[0].x >= 38){ axis += `<text x="${p.x}" y="${H - 5}" text-anchor="middle" class="ax">${day(p.t)}</text>`; nd = p.x; } }
+  const last = P[P.length - 1], yl = Y(last.r);
+  const tipOf = p => `${day(p.t)} vs ${p.m?.opp?.name || "?"}${p.m?.score ? ` ${p.m.score.join(":")}` : ""}\nStärke ${p.r} (${p.d > 0 ? "+" : ""}${p.d})\nGegner war ${p.diff ? `${Math.abs(p.diff)} ${Math.abs(p.diff) === 1 ? "Punkt" : "Punkte"} ${p.diff > 0 ? "schwächer" : "stärker"}` : "gleich stark"}`;
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Teamstärke dieser Season: von ${x.r0} auf ${x.r}, Liga-Schnitt ${avg}">${g}
+    ${others.map(o => { const d = path([[X(t0), Y(o.s.r0)], ...o.h.map(p => [X(p.t), Y(p.r)]), [X(t1), Y(o.s.r)]]);
+      return `<g class="gh" data-team="${esc(o.t.id)}" data-n="${esc(`${o.t.name} · ${o.s.r} (#${o.s.pos})`)}"><path d="${d}"/><path d="${d}" class="hit"/></g>`; }).join("")}
+    <line x1="${pl}" x2="${W - pr}" y1="${Y(avg)}" y2="${Y(avg)}" class="avgl"/><text x="${W - pr + 6}" y="${Y(avg) + (Math.abs(Y(avg) - yl) < 26 ? (Y(avg) >= yl ? 26 - (Y(avg) - yl) : -18 + (yl - Y(avg))) : 0) - 3}" class="ax halo"><tspan>Liga-Ø</tspan><tspan x="${W - pr + 6}" dy="13">${avg}</tspan></text>
+    <path d="${path(P.map(p => [p.x, Y(p.r)]))}" class="own"/>
+    ${P.map((p, i) => `<g class="pt tipel" tabindex="0" role="img" aria-label="${esc(i ? tipOf(p) : `Start der Season: ${p.r}`)}" data-tip="${esc(i ? tipOf(p) : `Start der Season: ${p.r}`)}"><circle class="hit" cx="${p.x}" cy="${Y(p.r)}" r="12"/><circle class="m ${!i ? "st" : p.d >= 0 ? "up" : "dn"}" cx="${p.x}" cy="${Y(p.r)}" r="5"/></g>`).join("")}
+    <text x="${last.x + 10}" y="${yl + 5}" class="now halo">${last.r}</text>
+    <text x="${P[0].x}" y="${H - 5}" text-anchor="middle" class="ax">Start</text>${axis}<text id="strname" x="${pl + 8}" y="${pt + 10}" class="ax halo" style="fill:var(--txt);font-size:12.5px;font-weight:600"></text></svg>`;
+  box.querySelectorAll(".gh").forEach(el => {
+    el.onmouseenter = () => { $("#strname").textContent = el.dataset.n; };
+    el.onmouseleave = () => { $("#strname").textContent = box.querySelector(".gh.on")?.dataset.n || ""; };
+    // Touch: erster Tipp zeigt nur den Namen, erst der zweite auf dieselbe Linie öffnet das Team
+    el.onclick = () => {
+      if(!matchMedia("(hover:hover)").matches && !el.classList.contains("on")){
+        box.querySelectorAll(".gh.on").forEach(o => o.classList.remove("on"));
+        el.classList.add("on"); $("#strname").textContent = el.dataset.n; return;
+      }
+      openTeamFromMeta(el.dataset.team);
+    };
+  });
 }
-window.addEventListener("resize", () => { if($("#strchart")) drawStrength(); });
-// Kraftranking der Liga (Liga-Meta): gruppenübergreifend vergleichbar
+// neu zeichnen, sobald sich die Breite ändert – auch beim ersten Einblenden (am Handy ist die Ansicht beim Rendern noch versteckt)
+const strRO = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if(w && w !== +e.target.dataset.w){ e.target.dataset.w = w; drawStrength(); } });
+// Kraftranking der Liga (Liga-Meta): Strecke vom Saisonstart bis heute, alle Teams auf derselben Skala
 function powerHtml(){
   const T = league.teams.map(t => ({t, s: strOf(t.id)})).filter(x => x.s).sort((a, b) => b.s.r - a.s.r);
   if(T.length < 2) return "";
-  const hi = T[0].s.r, lo = T[T.length - 1].s.r;
-  return `<div class="sechead"><h3>Kraftranking ${tip("Teamstärke (Elo) aus allen Ligaergebnissen seit Winter 23/24. Anders als die Tabelle berücksichtigt sie, gegen wen gewonnen wurde, und vergleicht auch über Gruppen hinweg. ± = Veränderung in dieser Season.")}</h3></div>
-    <div class="strlist"><div class="strrow hd"><span>#</span><span></span><span>Team</span><span class="sb" style="background:none"></span><span class="n">Stärke</span><span class="n">±</span><span class="n pl">Tabelle</span></div>${T.map(({t, s}) => { const d = s.r - s.r0;
-      return `<div class="strrow"><span class="sub">${s.pos}</span><img src="${esc(LOGO(t.logo))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="tlink" data-team="${esc(t.id)}">${esc(t.name)}</span><span class="sb"><i style="width:${8 + 92 * (s.r - lo) / (hi - lo || 1)}%"></i></span><b class="n">${s.r}</b><span class="n ${d > 0 ? "pos-up" : d < 0 ? "pos-dn" : ""}">${d > 0 ? "+" : ""}${d}</span><span class="n pl sub">${t.group ? `${esc(t.group)} · ` : ""}Platz ${esc(t.rank)}</span></div>`; }).join("")}</div>`;
+  const v = T.flatMap(x => [x.s.r, x.s.r0]), lo = Math.floor((Math.min(...v) - 5) / 100) * 100, hi = Math.ceil((Math.max(...v) + 5) / 100) * 100;
+  const X = r => (100 * (r - lo) / (hi - lo)).toFixed(2) + "%", step = hi - lo > 500 ? 200 : 100, avg = Math.round(T.reduce((a, x) => a + x.s.r, 0) / T.length);
+  const ticks = []; for(let r = lo; r <= hi; r += step) ticks.push(r);
+  const grid = ticks.map(r => `<span class="g" style="left:${X(r)}"></span>`).join("") + `<span class="g avgv" style="left:${X(avg)}"></span>`;
+  return `<div class="sechead"><h3>Kraftranking ${tip("Teamstärke (Elo) aus allen Ligaergebnissen seit Winter 23/24. Anders als die Tabelle berücksichtigt sie, gegen wen gewonnen wurde, und vergleicht auch über Gruppen hinweg.")}</h3></div>
+    <div class="strlist"><div class="strrow hd"><span>#</span><span></span><span>Team</span><span class="strack">${ticks.map((r, i) => `<span class="gl${i && i < ticks.length - 1 ? " mid" : ""}" style="left:${X(r)}">${r}</span>`).join("")}</span><span class="n">Stärke</span><span class="n dl">Season</span><span class="n pl">Tabelle</span></div>${T.map(({t, s}) => { const d = s.r - s.r0, a = Math.min(s.r, s.r0), b = Math.max(s.r, s.r0);
+      return `<div class="strrow"><span class="sub">${s.pos}</span><img src="${esc(LOGO(t.logo))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="tlink" data-team="${esc(t.id)}">${esc(t.name)}</span><span class="strack tipel" data-tip="${esc(`${t.name}\nSaisonstart ${s.r0} → heute ${s.r} (${d > 0 ? "+" : ""}${d})\nLiga-Ø ${avg}`)}">${grid}<span class="ln ${d >= 0 ? "up" : "dn"}" style="left:${X(a)};width:${(100 * (b - a) / (hi - lo)).toFixed(2)}%"></span><span class="p0" style="left:${X(s.r0)}"></span><span class="p1" style="left:${X(s.r)}"></span></span><b class="n">${s.r}</b><span class="n dl ${d > 0 ? "pos-up" : d < 0 ? "pos-dn" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}</span><span class="n pl sub">${t.group ? `${esc(t.group)} · ` : ""}Platz ${esc(t.rank)}</span></div>`; }).join("")}</div>
+    <div class="strfoot"><span><i class="k0"></i>Saisonstart</span><span><i class="k1"></i>heute</span><span><i class="kl"></i>Liga-Ø ${avg}</span></div>`;
 }
 
 // ================================================================== Economy-Verhalten (Rundendaten, build.py: _eco_add)
@@ -4778,23 +4843,28 @@ const BUYS = ["Eco", "Semi-Eco", "Semi-Buy", "Full Buy"];
 function economyHtml(o, name = null){
   const E = o?.hd?.eco, L = league?.overview?.eco;
   if(!E || !Object.keys(E.after).length) return "";
-  const tot = x => Object.values(x || {}).reduce((a, [w, n]) => [a[0] + w, a[1] + n], [0, 0]);
-  // Farben im Vergleich zum Liga-Ø: 50 % wäre bei ungleichen Käufen kein sinnvoller Maßstab
-  const vsLg = ([w, n], [lw, ln]) => { const q = 100 * w / n, z = ln ? 100 * lw / ln : null;
-    return `<span class="${n < 5 || z == null || Math.abs(q - z) < 3 ? "" : q > z ? "pos-up" : "pos-dn"}" title="${w} von ${n} Runden gewonnen${z == null ? "" : ` · Liga-Ø ${Math.round(z)} %`}${n < 5 ? " – wenig Daten, darum ohne Farbe" : ""}">${Math.round(q)}%</span>`; };
-  const barRow = (lbl, x, cls = "", ref = null) => { const [w, n] = tot(x); if(!n) return "";
-    return `<div class="ecor ${cls}"><span class="sub">${lbl}</span><span class="ecobar">${BUYS.filter(b => x[b]).map(b => { const [bw, bn] = x[b], q = Math.round(100 * bn / n);
-      return `<span class="reco ${BUY_CLS[b]}" style="flex:${bn}" title="${b}: ${bn} von ${n} Runden (${q} %), davon ${bw} gewonnen">${q >= 12 ? q + "%" : ""}</span>`; }).join("")}</span><span>${ref ? vsLg([w, n], tot(ref)) : `<span class="sub">${Math.round(100 * w / n)}%</span>`}</span></div>`; };
-  const sit = [["pl", "Nach verlorener Pistol"], ["pw", "Nach gewonnener Pistol"], ["l1", "Nach 1 verlorenen Runde"], ["l2", "Nach 2+ verlorenen in Folge"]];
-  const cards = sit.filter(([k]) => E.after[k]).map(([k, l]) => `<div class="ecoc"><h4>${l}<span class="sub">${tot(E.after[k])[1]} Runden · gewonnen</span></h4>${barRow("Team", E.after[k], "", L?.after[k] || {})}${barRow("Liga-Ø", L?.after[k] || {}, "lg")}</div>`).join("");
+  const tot = x => Object.values(x || {}).reduce((a, [w, n]) => [a[0] + w, a[1] + n], [0, 0]), pr = ([w, n]) => Math.round(100 * w / n);
+  // Farbe im Vergleich zum Liga-Ø: 50 % wäre bei ungleichen Käufen kein sinnvoller Maßstab. Unter 5 Runden oder unter 3 Punkten Abstand neutral
+  const cmp = (x, y) => x[1] < 5 || !y[1] || Math.abs(100 * x[0] / x[1] - 100 * y[0] / y[1]) < 3 ? "eq" : x[0] / x[1] > y[0] / y[1] ? "up" : "dn";
+  const TXT = {up: "pos-up", dn: "pos-dn", eq: ""};
+  const bar = (x, who, cls = "") => { const n = tot(x)[1]; if(!n) return "";
+    return `<div class="ecobar ${cls}">${BUYS.map((b, i) => { if(!x[b]) return ""; const [w, k] = x[b], q = Math.round(100 * k / n);
+      return `<span class="b${i + 1} tipel" style="flex:${k} 1 0" data-tip="${esc(`${who}: ${b}\n${k} von ${n} Runden (${q} %)\ndavon ${w} gewonnen (${pr(x[b])} %)`)}">${cls ? "" : `<i>${q} %</i>`}</span>`; }).join("")}</div>`; };
+  const sit = [["pl", "Verlorene Pistol"], ["pw", "Gewonnene Pistol"], ["l1", "1 Runde verloren"], ["l2", "2+ in Folge verloren"]];
+  const buys = sit.filter(([k]) => E.after[k]).map(([k, l]) => { const x = tot(E.after[k]), y = tot(L?.after[k]);
+    return `<div class="ecor"><span>${l}<small>${x[1]} ${x[1] === 1 ? "Runde" : "Runden"}</small></span><div>${bar(E.after[k], name || "Team")}${bar(L?.after[k], "Liga-Ø", "lg")}</div><span><b class="${TXT[cmp(x, y)]}">${pr(x)} %</b>${y[1] ? `<small>Liga ${pr(y)} %</small>` : ""}</span></div>`; }).join("");
   const sum = (S, own, opp) => tot(Object.fromEntries(own.flatMap(a => opp.map(b => [a + b, S?.vs[a]?.[b] || [0, 0]]))));
-  const duel = [["Full Buy gegen Full Buy", ["Full Buy"], ["Full Buy"]], ["Semi-Buy gegen Full Buy", ["Semi-Buy"], ["Full Buy"]],
-    ["Eco/Semi-Eco gegen Full Buy", ["Eco", "Semi-Eco"], ["Full Buy"]], ["Full Buy gegen Semi-Buy", ["Full Buy"], ["Semi-Buy"]], ["Full Buy gegen Eco/Semi-Eco", ["Full Buy"], ["Eco", "Semi-Eco"]]];
-  const rows = duel.map(([l, a, b]) => { const x = sum(E, a, b), y = sum(L, a, b); if(!x[1]) return "";
-    return `<tr><td>${l}</td><td class="num">${vsLg(x, y)} <span class="sub">(${x[0]}/${x[1]})</span></td><td class="num sub">${y[1] ? Math.round(100 * y[0] / y[1]) + "%" : "–"}</td></tr>`; }).join("");
-  return `<div class="sechead"><h3>Economy${name ? ` von ${esc(name)}` : ""} ${tip("Was das Team in welcher Lage kauft (Balken) und wie oft es die Runde gewinnt (rechts, grün/rot = besser/schlechter als der Liga-Ø). Kaufart nach Team-Loadout inkl. geretteter Waffen: Eco unter 5.000, Semi-Eco unter 10.000, Semi-Buy unter 20.000. Pistol-Runden und Verlängerung zählen nicht.")}</h3></div>
-    <div class="ecos">${cards}<div class="ecoc"><h4>Siegquote nach Kauf-Duell</h4><table class="ecot"><thead><tr><th style="text-align:left">Eigener Kauf gegen Gegner</th><th class="num">Team</th><th class="num">Liga-Ø</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-    <div class="ecoleg">${BUYS.map(b => `<span><i class="reco ${BUY_CLS[b]}"></i>${b}</span>`).join("")}</div>`;
+  const low = ["Eco", "Semi-Eco"], full = ["Full Buy"], semi = ["Semi-Buy"];
+  const duel = [["Full Buy", "Full Buy", full, full], ["Full Buy", "Semi-Buy", full, semi], ["Full Buy", "Eco/Semi-Eco", full, low], ["Semi-Buy", "Full Buy", semi, full], ["Eco/Semi-Eco", "Full Buy", low, full]];
+  const grid = [0, 25, 50, 75, 100].map(v => `<span class="g" style="left:${v}%"></span>`).join("");
+  const rows = duel.map(([a, b, A, B]) => { const x = sum(E, A, B), y = sum(L, A, B); if(!x[1]) return "";
+    const p = 100 * x[0] / x[1], q = y[1] ? 100 * y[0] / y[1] : null, c = cmp(x, y);
+    return `<div class="ecor"><span>${a}<small>gegen ${b}</small></span><div class="ecot tipel" data-tip="${esc(`${a} gegen ${b}\n${name || "Team"}: ${x[0]} von ${x[1]} Runden gewonnen (${pr(x)} %)${q == null ? "" : `\nLiga-Ø: ${pr(y)} %`}${x[1] < 5 ? "\nWenig Daten" : ""}`)}">${grid}${q == null ? "" : `<span class="ln ${c}" style="left:${Math.min(p, q)}%;width:${Math.abs(p - q)}%"></span><span class="tk" style="left:${q}%"></span>`}<span class="dt${x[1] < 5 ? " few" : ""}" style="left:${p}%"></span></div><span><b class="${TXT[c]}">${pr(x)} %</b><small>${x[0]}/${x[1]}</small></span></div>`; }).join("");
+  return `<div class="sechead"><h3>Economy${name ? ` von ${esc(name)}` : ""} ${tip("Kaufart nach Team-Loadout inkl. geretteter Waffen: Eco unter 5.000, Semi-Eco unter 10.000, Semi-Buy unter 20.000. Pistol-Runden und Verlängerung zählen nicht. Grün/rot = gewinnt öfter/seltener als der Liga-Ø, ohne Farbe = kaum Unterschied oder unter 5 Runden.")}</h3></div>
+    <div class="ecos"><div class="ecoc"><h4>Was kauft das Team danach?</h4><div class="ecoleg">${BUYS.map((b, i) => `<span><i class="b${i + 1}"></i>${b}</span>`).join("")}</div>
+      <div class="ecor hd"><span>Lage</span><span>dicker Balken: Team, dünn: Liga-Ø</span><span>gewonnen</span></div>${buys}</div>
+    ${rows ? `<div class="ecoc"><h4>Wie oft gewinnt welcher Kauf?</h4><div class="ecoleg"><span><i class="kd"></i>${esc(name || "Team")}</span><span><i class="kt"></i>Liga-Ø</span></div>
+      <div class="ecor hd"><span>Eigener Kauf</span><div class="ecot">${[0, 50, 100].map(v => `<span class="gl" style="left:${v}%">${v} %</span>`).join("")}</div><span>gewonnen</span></div>${rows}</div>` : ""}</div>`;
 }
 
 // ================================================================== Globale Suche (Strg+K oder /)

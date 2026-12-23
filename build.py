@@ -2043,7 +2043,7 @@ def export_strength(data, seasons):
             if s.get("current"):
                 for t, sg in ((a, 1), (b, -1)):
                     if t in teams:
-                        teams[t]["h"].append([m["id"], round(R[t]), round(sg * d), round(sg * diff)])
+                        teams[t]["h"].append([m["id"], round(R[t]), round(sg * d), round(sg * diff), m.get("start")])
     for t, x in teams.items():
         x["r"] = round(R[t])
     (data / "strength.json").write_text(json.dumps({"scale": ELO["scale"], "tau": ELO["tau"], "teams": teams}, separators=(",", ":")))
