@@ -981,6 +981,38 @@
   #medlg .adm{font-size:12px;margin-top:12px}
   #loginbtn.in{background:var(--panel2);border:1px solid var(--good);color:var(--good)}
   dialog{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:0;width:min(520px,92vw)}
+  /* Globale Suche */
+  #searchbtn{display:inline-flex;align-items:center;gap:8px} #searchbtn kbd{font:inherit;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+  .ic-search{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E")}
+  #sdlg{width:min(600px,94vw);margin-top:9vh;overflow:hidden}
+  #sq{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--txt);font-size:16px;padding:14px 16px;outline:none}
+  #sres{max-height:min(60vh,480px);overflow:auto;padding:6px}
+  #sres .sg{font-size:11px;color:var(--mut);padding:8px 10px 3px}
+  #sres a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;color:var(--txt);text-decoration:none;min-width:0}
+  #sres a.on{background:var(--panel2);box-shadow:inset 2px 0 0 var(--acc)}
+  #sres img,#sres .sic{width:24px;height:24px;object-fit:contain;flex:0 0 24px} #sres img.rnd{border-radius:50%}
+  #sres .sl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #sres .ss{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;max-width:50%}
+  @media (max-width:900px){ #searchbtn kbd,#searchbtn .st{display:none} }
+  /* Teamstärke / Siegchance */
+  .wchance{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin-bottom:8px}
+  .wchance .wl{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px} .wchance .wl b{font-size:17px;font-variant-numeric:tabular-nums}
+  .chbar{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden} .chbar i{display:block;min-width:2px} .chbar .a{background:var(--acc)} .chbar .d{background:var(--mut);opacity:.45} .chbar .b{background:var(--link)}
+  .bs.pc{font-size:11px;font-weight:500;color:var(--mut)}
+  .strrow{display:grid;grid-template-columns:24px 22px minmax(90px,220px) minmax(60px,1fr) 46px 52px 74px;gap:8px;align-items:center;padding:4px 6px;font-size:13px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .strrow img{width:20px;height:20px;object-fit:contain} .strrow .tlink{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .strrow .n{text-align:right}
+  .strrow .sb{height:7px;border-radius:4px;background:var(--panel2);overflow:hidden} .strrow .sb i{display:block;height:100%;background:var(--link);border-radius:4px} .strrow.hd{color:var(--mut);font-size:11.5px}
+  @media (max-width:600px){ .strrow{grid-template-columns:20px 20px minmax(0,1fr) 42px 40px} .strrow .sb,.strrow .pl{display:none} }
+  #strchart svg{display:block}
+  /* Economy */
+  .ecos{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+  .ecoc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .ecoc h4{margin:0 0 7px;font-size:13px;display:flex;justify-content:space-between;gap:8px} .ecoc h4 .sub{font-weight:400}
+  .ecor{display:grid;grid-template-columns:44px 1fr 64px;gap:8px;align-items:center;font-size:12px;margin-top:5px;font-variant-numeric:tabular-nums} .ecor > :last-child{text-align:right}
+  .ecobar{display:flex;gap:1px;height:18px;border-radius:4px;overflow:hidden} .ecobar .reco{min-width:0;height:100%;border-radius:0;overflow:hidden} .ecor.lg .ecobar{height:12px;opacity:.6}
+  .ecobar .be,.ecoleg .be{background:color-mix(in srgb, var(--mut) 38%, transparent);color:var(--txt)} .ecobar .bse,.ecoleg .bse{background:color-mix(in srgb, var(--warn) 34%, transparent);color:var(--txt)}
+  .ecobar .bsb,.ecoleg .bsb{background:color-mix(in srgb, var(--zrel) 62%, transparent);color:var(--txt)} .ecobar .bf,.ecoleg .bf{background:color-mix(in srgb, var(--good) 48%, transparent);color:var(--txt)}
+  .ecot{width:100%;font-size:12.5px;border-collapse:collapse} .ecot td,.ecot th{padding:4px 2px;border-bottom:1px solid var(--line)} .ecot th{color:var(--mut);font-weight:500;font-size:11.5px} .ecot .num{text-align:right}
+  .ecoleg{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 2px;font-size:12px;color:var(--mut)} .ecoleg span{display:inline-flex;gap:5px;align-items:center} .ecoleg .reco{width:22px;height:14px}
   dialog::backdrop{background:rgba(0,0,0,.6)}
   .dlg{padding:20px}
   .dlg h3{margin:0 0 12px}
@@ -1002,6 +1034,7 @@
 <header>
   <h1>OPL<span>Scout</span></h1>
   <span id="curleague" class="mobile-only"></span>
+  <button id="searchbtn" class="ghost" title="Teams, Spieler, Matches, Maps und Agents suchen (Strg+K oder /)" aria-label="Suchen"><i class="ic ic-search"></i><span class="st">Suchen</span><kbd>Strg K</kbd></button>
   <button id="themebtn" class="ghost" aria-label="Hell/Dunkel umschalten"></button>
   <button id="menubtn" class="mobile-only ghost" aria-label="Menü" aria-expanded="false" aria-controls="menu">☰</button>
   <div id="menu">
@@ -1060,6 +1093,10 @@
       Inoffizielles Fan-Projekt, nicht verbunden mit Riot Games oder OPL.</p>
     <div class="row"><button class="ghost" id="privclear" title="Löscht alle Einstellungen dieser Seite in diesem Browser">Lokale Daten löschen</button><button id="privclose">Schließen</button></div>
   </div>
+</dialog>
+<dialog id="sdlg" aria-label="Suche">
+  <input id="sq" type="text" placeholder="Team, Spieler, Match, Map, Agent …" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sres" aria-label="Suchen">
+  <div id="sres" role="listbox"></div>
 </dialog>
 <dialog id="medlg">
   <div class="dlg">
@@ -1182,6 +1219,8 @@ async function loadMeta(){
   meta = await getJSON("data/meta.json?t=" + Date.now());
   if(!CITIES) CITIES = await getJSON("cities.json?t=" + meta.generated).catch(() => ({}));
   if(!BANS) BANS = ((await getJSON("bans.json?t=" + meta.generated).catch(() => ({}))).bans || []);
+  STR = await getJSON("data/strength.json?t=" + meta.generated).catch(() => null);
+  SIDX = null;
   const next = new Date(); next.setMinutes(meta.schedule_minute ?? 17, 0, 0);
   if(next <= new Date()) next.setHours(next.getHours() + 1);
   // Zeitangabe immer mit Datum (beide Zeilen gleich)
@@ -1799,6 +1838,8 @@ function renderTeam(team, mt){
       .filter(([k, , rk]) => roles[rk || k]).map(([k, l]) => `<span><i class="ric ric-${k}"></i>${l}</span>`).join("")}</div>` : ""}
     ${mapPoolHtml(team.opl)}
     ${playstyleHtml(team.opl)}
+    ${economyHtml(team.opl)}
+    ${strengthHtml(full)}
     ${teamAgentsHtml(team.opl)}
     ${rolesHtml(team)}
     ${bracketPathHtml(full)}
@@ -1806,6 +1847,7 @@ function renderTeam(team, mt){
   const rb = $("#teamrefresh");
   if(rb) rb.onclick = () => auth?.mode === "admin" ? adminRefreshTeam(team.id || curTeam) : localRefreshTeam(team, mt);
   const lb = $("#teamlogin"); if(lb) lb.onclick = openLogin;
+  strTeam = full; drawStrength();
   $("#back").onclick = () => showDetail(false);
   document.querySelectorAll("#players th[data-ps]").forEach(h => h.onclick = () => {
     const k = h.dataset.ps;
@@ -2005,7 +2047,7 @@ function matchesHtml(o){
     const veto = m.veto.map(v => `<span class="veto ${v.action} ${v.by||"dec"}" title="${v.action === "ban" ? "Ban" : "Pick"} ${v.by === "self" ? "dieses Team" : v.by === "opp" ? "Gegner" : ""}${v.side ? ` · Start ${v.side === "atk" ? "Angriff" : "Verteidigung"}` : ""}">${v.action === "ban" ? "✕" : "✓"} ${esc(cap(v.map))}</span>`).join("");
     return `<div class="match${played ? " mclick" : ""}" data-mid="${esc(m.id)}"${played ? ' title="Scoreboard öffnen"' : ""}><div class="mhead"><span class="sub">${date(m.start)}</span>${res}
       <span class="opp">vs ${teamLink(m.opp.id, m.opp.name)}</span>${m.stage ? `<span class="stage" title="${esc(m.bracket || "")}">${esc(m.stage)}</span>` : ""}
-      ${!played && m.state !== "closed" && m.opp?.id && m.opp.id !== "-1" ? `<button class="tiny prepbtn" data-opp="${esc(m.opp.id)}" data-mid="${esc(m.id)}">Vorbereiten</button>` : ""}
+      ${!played && m.state !== "closed" && m.opp?.id && m.opp.id !== "-1" ? `<button class="tiny prepbtn" data-opp="${esc(m.opp.id)}" data-mid="${esc(m.id)}">Vorbereiten</button>${(w => w ? `<span class="sub" title="${esc(chanceTip(w))}">Siegchance ${pc(w.w)}</span>` : "")(chance(curTeam, m.opp.id, boOf(m.format, o)))}` : ""}
       ${vodLinks(m)}<a class="sub" href="https://www.opleague.pro/match/${esc(m.id)}" target="_blank" rel="noopener">OPL ↗</a></div>
       ${played ? `<div class="mmaps">${m.maps.map(x => `<span class="${x.us>x.them?"pos-up":x.us<x.them?"pos-dn":""}">${esc(cap(x.map))} ${x.us}:${x.them}</span>`).join(" · ")}</div>` : ""}
       ${m.veto.length ? `<div class="vetos">${veto}</div>` : ""}</div>`;
@@ -2808,7 +2850,8 @@ function bracketCard(x){
   const inLeague = id => league.teams.some(t => t.id === id);
   const done = x.state === "closed";
   const date = x.start ? new Date(x.start * 1000).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : (x.date || "");
-  const rows = x.teams.map(t => {
+  const bo = boOf(x.format), wc = !done && x.teams.length === 2 ? chance(x.teams[0].id, x.teams[1].id, bo === 2 ? 3 : bo) : null;
+  const rows = x.teams.map((t, ti) => {
     const tbd = !t.name || t.name === "TBD" || t.id === "0";
     const pseudo = !tbd && Number(t.id) < 0;   // „Default Win“, Freilos o. Ä.
     const win = t.cls.includes("winner"), lose = t.cls.includes("loser"), q = t.score === "Q";
@@ -2819,7 +2862,7 @@ function bracketCard(x){
       : !/^\d+$/.test(t.id) ? esc(t.name) : `<a href="https://www.opleague.pro/team/${esc(t.id)}" target="_blank" rel="noopener" title="Team in keiner der Ligen – OPL-Profil">${esc(t.name)} ↗</a>`;
     const sc = q ? '<span class="bq" title="qualifiziert">Q</span>' : t.score != null && t.score !== "" && !["N", "-"].includes(String(t.score)) ? esc(t.score) : "";
     return `<div class="bt${win ? " win" : ""}${lose ? " lose" : ""}" data-tid="${esc(tbd ? "" : t.id)}">
-      ${t.logo && !tbd && !pseudo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : '<span class="blogo"></span>'}<span class="bn">${name}</span><span class="bs">${sc}</span></div>`;
+      ${t.logo && !tbd && !pseudo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : '<span class="blogo"></span>'}<span class="bn">${name}</span>${wc && !sc ? `<span class="bs pc" title="Siegchance aus der Teamstärke (Elo)">${pc(ti ? wc.l : wc.w)}</span>` : `<span class="bs">${sc}</span>`}</div>`;
   }).join("");
   const both = x.teams.length === 2 && x.teams.every(t => inLeague(t.id));
   const maps = (x.maps || []).map(m => `${esc(cap(m.map))} ${m.s1}:${m.s2}`).join(" · ");
@@ -3191,6 +3234,7 @@ function renderMeta(){
       return `<span class="ag" title="${esc(a)}: ${c} von ${2 * ov.maps_played} Team-Maps">${ic ? `<img src="${esc(ic)}" alt="${esc(a)}">` : `<span class="sub">${esc(a)}</span>`}<span class="bar"><i style="width:${p}%"></i></span><small>${p}%</small></span>`; }).join("")}</div>
     ${(w => Object.keys(w).length ? `<div class="sechead"><h3>Waffen ${tip("Kill-Anteil je Waffe. Operator = Team-Runden mit mind. einem Operator.")}</h3></div>
       <div class="wcols"><div><h4>Kills je Waffe</h4>${weaponBars(w, 8)}</div><div><h4>Operator je Map</h4>${opByMap(ov.maps)}</div></div>` : "")(Object.values(ov.maps).reduce((a, v) => { for(const [k, c] of Object.entries(v.hd?.wk || {})) a[k] = (a[k] || 0) + c; return a; }, {}))}
+    ${powerHtml()}
     <div class="sechead"><h3>Bestenliste ${tip(`„min. Maps“ blendet Spieler mit wenigen Einsätzen aus.`)}</h3>
       <div class="lbtools"><label>min. Maps <select id="lbmin">${minOpts.map(x => `<option${x === lbMin ? " selected" : ""}>${x}</option>`).join("")}</select></label>
       <span class="sub">${pls.length} Spieler</span></div></div>
@@ -3209,7 +3253,7 @@ function renderMeta(){
     const k = h.dataset.lb; lbSort = lbSort.k === k ? {k, dir: -lbSort.dir} : {k, dir: k === "name" || k === "team" ? 1 : -1}; rerender(); });
   $("#lbmin").onchange = e => { lbMin = +e.target.value; rerender(); };
   if($("#lball")) $("#lball").onclick = () => { lbAll = !lbAll; rerender(); };
-  document.querySelectorAll(".lbtable .tlink").forEach(el => el.onclick = () => openTeamFromMeta(el.dataset.team));
+  document.querySelectorAll(".lbtable .tlink, .strrow .tlink").forEach(el => el.onclick = () => openTeamFromMeta(el.dataset.team));
   document.querySelectorAll(".lbtable .plink").forEach(el => el.onclick = () => openPlayerById(el.dataset.team, el.dataset.key));
   $("#detail").scrollTop = keep; if(isMobile()) window.scrollTo(0, keepW);
 }
@@ -3507,6 +3551,7 @@ function renderPrep(A, mtA, B, mtB, entry){
       {html: `vs <select id="prepopp" aria-label="Gegner">${league.teams.filter(t => t.id !== mtA?.id).map(t => `<option value="${esc(t.id)}"${t.id === String(B.id) ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>`}])}
     <h2 class="ptitle">Match-Vorbereitung</h2>
     <div class="pvs">${tcell(mtA, sumA, nameA)}<div class="vs">vs<div class="sub">${esc(date)}</div><div class="sub">BO${bo}${bo === 2 ? " · Unentschieden möglich" : ""}</div></div>${tcell(mtB, sumB, nameB)}</div>
+    ${chanceHtml(A.id, B.id, bo, nameA, nameB)}
 
     <div class="sechead"><h3>Empfehlung für ${esc(nameA)} ${tip(`Ohne Spiele auf einer Map gilt 50 %.`)}</h3></div>
     <div class="recs">
@@ -3524,6 +3569,7 @@ function renderPrep(A, mtA, B, mtB, entry){
     <div id="vsim"></div>
     ${compRows ? `<div class="sechead"><h3>Comps auf den erwarteten Maps</h3></div><div class="pcomps">${compRows}</div>` : ""}
     ${tendHtml(B, nameB, played.map(s => s.map), pool)}
+    ${economyHtml(B.opl, nameB)}
 
     <div class="sechead"><h3>Map-Vergleich</h3></div>
     <div class="scrollx"><table class="maptable prept"><thead><tr><th>Map</th><th class="num">${esc(nameA)} W–L</th>${hdAny ? '<th class="num" title="Gewonnene Runden auf Angriff / Verteidigung (Rundendaten)">Angr./Vert.</th>' : ""}<th class="num" title="eigene Picks / eigene Bans">Pick/Ban</th>
@@ -3594,6 +3640,7 @@ function statChips(mt, s, paths = []){
     <span class="schip" title="Siege – Unentschieden – Niederlagen"><b>${esc(s.wins ?? 0)}-${esc(s.draws ?? 0)}-${esc(s.losses ?? 0)}</b><small>S-U-N</small></span>
     ${rd != null ? `<span class="schip" title="Rundendifferenz"><b class="${rd > 0 ? "pos-up" : rd < 0 ? "pos-dn" : ""}">${rd > 0 ? "+" : ""}${rd}</b><small>Runden</small></span>` : ""}
     ${s.points != null ? `<span class="schip"><b>${esc(s.points)}</b><small>Punkte</small></span>` : ""}
+    ${(x => x ? `<span class="schip" title="Elo aus allen Ligaergebnissen – Platz ${x.pos} von ${x.of} in der Liga"><b>${x.r}</b><small>Stärke · #${x.pos}</small></span>` : "")(strOf(mt.id))}
     ${(paths || []).map(koChip).join("")}
   </div>`;
 }
@@ -4658,6 +4705,179 @@ async function openUrl(){
   const end = e => { if(sp.hasPointerCapture(e.pointerId)) sp.releasePointerCapture(e.pointerId); sp.classList.remove("drag"); document.body.classList.remove("resizing"); save(); };
   sp.addEventListener("pointerup", end); sp.addEventListener("pointercancel", end);
   sp.addEventListener("dblclick", () => { set(DEF); save(); });
+})();
+
+// ================================================================== Teamstärke (Elo) und Siegchance
+// Berechnung in build.py (export_strength): data/strength.json = {scale, tau, teams: {id: {r0, r, h: [[Match, danach, Änderung, Vorsprung davor]]}}}
+let STR = null, strTeam = null;
+const pc = p => `${Math.min(99, Math.max(1, Math.round(100 * p)))} %`;
+const boOf = (format, o = null) => +(/BO(\d)/i.exec(format || "") || [])[1] || (o ? bestOf(o) : league?.overview?.bo || 3);
+function strOf(id){
+  if(league?.season || !STR?.teams[id]) return null;
+  const rs = league.teams.map(t => STR.teams[t.id]?.r).filter(r => r != null), x = STR.teams[id];
+  return {...x, pos: 1 + rs.filter(r => r > x.r).length, of: rs.length};
+}
+// Siegchance über das ganze Match: Tagesform (Streuung tau) wird für alle Maps gemeinsam angenommen, darum gemittelt
+function chance(a, b, bo){
+  const A = STR?.teams[a], B = STR?.teams[b];
+  if(!A || !B || league?.season) return null;
+  let W = 0, w = 0, d = 0;
+  for(let i = -10; i <= 10; i++){
+    const z = i * .3, g = Math.exp(-z * z / 2), p = 1 / (1 + 10 ** (-(A.r - B.r + STR.tau * z) / STR.scale)), q = 1 - p;
+    W += g;
+    w += g * (bo === 1 ? p : bo === 2 ? p * p : bo === 5 ? p ** 3 * (1 + 3 * q + 6 * q * q) : p * p * (1 + 2 * q));
+    if(bo === 2) d += g * 2 * p * q;
+  }
+  w /= W; d /= W;
+  return {w, d, l: 1 - w - d, bo, a: A.r, b: B.r};
+}
+const chanceTip = c => `BO${c.bo}: Sieg ${pc(c.w)}${c.bo === 2 ? ` · Unentschieden ${pc(c.d)}` : ""} · Niederlage ${pc(c.l)} (Stärke ${c.a} gegen ${c.b})`;
+function chanceHtml(a, b, bo, nameA, nameB){
+  const c = chance(String(a), String(b), bo);
+  if(!c) return "";
+  return `<div class="wchance"><div class="wl"><span><b>${pc(c.w)}</b> <span class="sub">Sieg ${esc(nameA)}</span></span>${bo === 2 ? `<span><b>${100 - Math.round(100 * c.w) - Math.round(100 * c.l)} %</b> <span class="sub">1:1</span></span>` : ""}<span><span class="sub">Sieg ${esc(nameB)}</span> <b>${pc(c.l)}</b></span></div>
+    <div class="chbar" role="img" aria-label="${esc(chanceTip(c))}"><i class="a" style="flex:${c.w}"></i>${bo === 2 ? `<i class="d" style="flex:${c.d}"></i>` : ""}<i class="b" style="flex:${c.l}"></i></div>
+    <div class="sub" style="margin-top:6px">Stärke ${c.a} gegen ${c.b} ${tip("Elo aus allen Ligaergebnissen seit Winter 23/24: Siege gegen starke Teams und hohe Siege zählen mehr. Veto, Kaderwechsel und Ausfälle sind nicht berücksichtigt. Im Rückblick waren rund 65 % der Maps richtig vorhergesagt.")}</div></div>`;
+}
+function strengthHtml(T){
+  if(T.season || !STR?.teams[T.id]?.h.length) return "";
+  return `<div class="sechead"><h3>Teamstärke im Verlauf ${tip("Elo nach jedem Match dieser Season, gestrichelt = Liga-Ø heute. Start aus der Vorsaison, zum Startwert der Liga hin angeglichen. Alle Ligen nutzen dieselbe Skala.")}</h3></div><div id="strchart" class="scrollx"></div>`;
+}
+function drawStrength(){
+  const box = $("#strchart"), x = STR?.teams[strTeam?.id];
+  if(!box || !x || !box.clientWidth) return;
+  const ms = Object.fromEntries((strTeam.opl?.matches || []).map(m => [m.id, m]));
+  const pts = [{r: x.r0}, ...x.h.map(([id, r, d, diff]) => ({id, r, d, diff, m: ms[id]}))], n = pts.length;
+  const rs = league.teams.map(t => STR.teams[t.id]?.r).filter(r => r != null), avg = rs.reduce((a, b) => a + b, 0) / rs.length;
+  const lo = Math.floor((Math.min(avg, ...pts.map(p => p.r)) - 15) / 50) * 50, hi = Math.ceil((Math.max(avg, ...pts.map(p => p.r)) + 15) / 50) * 50;
+  const W = Math.max(Math.min(box.clientWidth, 900), n * 34 + 60), H = 190, pl = 44, pr = 16, pt = 10, pb = 26;
+  const X = i => pl + i * (W - pl - pr) / (n - 1), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+  const step = hi - lo > 250 ? 100 : 50;
+  let g = "";
+  for(let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}</text>`;
+  const day = t => t ? new Date(t * 1000).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"}) : "";
+  const every = Math.ceil(48 / ((W - pl - pr) / (n - 1)));
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="formsvg" role="img" aria-label="Teamstärke von ${x.r0} auf ${x.r}">${g}
+    <line x1="${pl}" x2="${W - pr}" y1="${Y(avg)}" y2="${Y(avg)}" class="avg lg"/><path d="${pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.r).toFixed(1)}`).join("")}" class="line"/>
+    ${pts.map((p, i) => `<g class="pt"><circle cx="${X(i)}" cy="${Y(p.r)}" r="13" class="hit"/><circle cx="${X(i)}" cy="${Y(p.r)}" r="5"${i ? ` class="${p.d >= 0 ? "w" : "l"}"` : ' style="fill:var(--mut)"'}/><title>${i ? esc(`${day(p.m?.start)} vs ${p.m?.opp?.name || "?"}${p.m?.score ? ` ${p.m.score.join(":")}` : ""}\nStärke ${p.r} (${p.d > 0 ? "+" : ""}${p.d})\nvorher ${Math.abs(p.diff)} Punkte ${p.diff >= 0 ? "stärker" : "schwächer"} als der Gegner`) : `Start der Season: ${p.r}`}</title></g>${
+      i === 0 ? `<text x="${X(0)}" y="${H - 8}" text-anchor="middle" class="ax">Start</text>` : i % every === 0 ? `<text x="${X(i)}" y="${H - 8}" text-anchor="${i === n - 1 ? "end" : "middle"}" class="ax">${day(p.m?.start)}</text>` : ""}`).join("")}</svg>`;
+}
+window.addEventListener("resize", () => { if($("#strchart")) drawStrength(); });
+// Kraftranking der Liga (Liga-Meta): gruppenübergreifend vergleichbar
+function powerHtml(){
+  const T = league.teams.map(t => ({t, s: strOf(t.id)})).filter(x => x.s).sort((a, b) => b.s.r - a.s.r);
+  if(T.length < 2) return "";
+  const hi = T[0].s.r, lo = T[T.length - 1].s.r;
+  return `<div class="sechead"><h3>Kraftranking ${tip("Teamstärke (Elo) aus allen Ligaergebnissen seit Winter 23/24. Anders als die Tabelle berücksichtigt sie, gegen wen gewonnen wurde, und vergleicht auch über Gruppen hinweg. ± = Veränderung in dieser Season.")}</h3></div>
+    <div class="strlist"><div class="strrow hd"><span>#</span><span></span><span>Team</span><span class="sb" style="background:none"></span><span class="n">Stärke</span><span class="n">±</span><span class="n pl">Tabelle</span></div>${T.map(({t, s}) => { const d = s.r - s.r0;
+      return `<div class="strrow"><span class="sub">${s.pos}</span><img src="${esc(LOGO(t.logo))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="tlink" data-team="${esc(t.id)}">${esc(t.name)}</span><span class="sb"><i style="width:${8 + 92 * (s.r - lo) / (hi - lo || 1)}%"></i></span><b class="n">${s.r}</b><span class="n ${d > 0 ? "pos-up" : d < 0 ? "pos-dn" : ""}">${d > 0 ? "+" : ""}${d}</span><span class="n pl sub">${t.group ? `${esc(t.group)} · ` : ""}Platz ${esc(t.rank)}</span></div>`; }).join("")}</div>`;
+}
+
+// ================================================================== Economy-Verhalten (Rundendaten, build.py: _eco_add)
+const BUYS = ["Eco", "Semi-Eco", "Semi-Buy", "Full Buy"];
+function economyHtml(o, name = null){
+  const E = o?.hd?.eco, L = league?.overview?.eco;
+  if(!E || !Object.keys(E.after).length) return "";
+  const tot = x => Object.values(x || {}).reduce((a, [w, n]) => [a[0] + w, a[1] + n], [0, 0]);
+  // Farben im Vergleich zum Liga-Ø: 50 % wäre bei ungleichen Käufen kein sinnvoller Maßstab
+  const vsLg = ([w, n], [lw, ln]) => { const q = 100 * w / n, z = ln ? 100 * lw / ln : null;
+    return `<span class="${n < 5 || z == null || Math.abs(q - z) < 3 ? "" : q > z ? "pos-up" : "pos-dn"}" title="${w} von ${n} Runden gewonnen${z == null ? "" : ` · Liga-Ø ${Math.round(z)} %`}${n < 5 ? " – wenig Daten, darum ohne Farbe" : ""}">${Math.round(q)}%</span>`; };
+  const barRow = (lbl, x, cls = "", ref = null) => { const [w, n] = tot(x); if(!n) return "";
+    return `<div class="ecor ${cls}"><span class="sub">${lbl}</span><span class="ecobar">${BUYS.filter(b => x[b]).map(b => { const [bw, bn] = x[b], q = Math.round(100 * bn / n);
+      return `<span class="reco ${BUY_CLS[b]}" style="flex:${bn}" title="${b}: ${bn} von ${n} Runden (${q} %), davon ${bw} gewonnen">${q >= 12 ? q + "%" : ""}</span>`; }).join("")}</span><span>${ref ? vsLg([w, n], tot(ref)) : `<span class="sub">${Math.round(100 * w / n)}%</span>`}</span></div>`; };
+  const sit = [["pl", "Nach verlorener Pistol"], ["pw", "Nach gewonnener Pistol"], ["l1", "Nach 1 verlorenen Runde"], ["l2", "Nach 2+ verlorenen in Folge"]];
+  const cards = sit.filter(([k]) => E.after[k]).map(([k, l]) => `<div class="ecoc"><h4>${l}<span class="sub">${tot(E.after[k])[1]} Runden · gewonnen</span></h4>${barRow("Team", E.after[k], "", L?.after[k] || {})}${barRow("Liga-Ø", L?.after[k] || {}, "lg")}</div>`).join("");
+  const sum = (S, own, opp) => tot(Object.fromEntries(own.flatMap(a => opp.map(b => [a + b, S?.vs[a]?.[b] || [0, 0]]))));
+  const duel = [["Full Buy gegen Full Buy", ["Full Buy"], ["Full Buy"]], ["Semi-Buy gegen Full Buy", ["Semi-Buy"], ["Full Buy"]],
+    ["Eco/Semi-Eco gegen Full Buy", ["Eco", "Semi-Eco"], ["Full Buy"]], ["Full Buy gegen Semi-Buy", ["Full Buy"], ["Semi-Buy"]], ["Full Buy gegen Eco/Semi-Eco", ["Full Buy"], ["Eco", "Semi-Eco"]]];
+  const rows = duel.map(([l, a, b]) => { const x = sum(E, a, b), y = sum(L, a, b); if(!x[1]) return "";
+    return `<tr><td>${l}</td><td class="num">${vsLg(x, y)} <span class="sub">(${x[0]}/${x[1]})</span></td><td class="num sub">${y[1] ? Math.round(100 * y[0] / y[1]) + "%" : "–"}</td></tr>`; }).join("");
+  return `<div class="sechead"><h3>Economy${name ? ` von ${esc(name)}` : ""} ${tip("Was das Team in welcher Lage kauft (Balken) und wie oft es die Runde gewinnt (rechts, grün/rot = besser/schlechter als der Liga-Ø). Kaufart nach Team-Loadout inkl. geretteter Waffen: Eco unter 5.000, Semi-Eco unter 10.000, Semi-Buy unter 20.000. Pistol-Runden und Verlängerung zählen nicht.")}</h3></div>
+    <div class="ecos">${cards}<div class="ecoc"><h4>Siegquote nach Kauf-Duell</h4><table class="ecot"><thead><tr><th style="text-align:left">Eigener Kauf gegen Gegner</th><th class="num">Team</th><th class="num">Liga-Ø</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="ecoleg">${BUYS.map(b => `<span><i class="reco ${BUY_CLS[b]}"></i>${b}</span>`).join("")}</div>`;
+}
+
+// ================================================================== Globale Suche (Strg+K oder /)
+let SIDX = null, sHits = [], sSel = 0;
+const snorm = t => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ß/g, "ss");
+async function searchIndex(){
+  if(SIDX) return SIDX;
+  const D = await getJSON("data/search.json?t=" + meta.generated), out = [], cur = meta.leagues[0]?.id, lid = league?.id || cur;
+  const lname = id => leagueInfo(id)?.name || "", tname = Object.fromEntries(D.teams.map(([, id, n]) => [id, n])), tlogo = Object.fromEntries(D.teams.map(([, id, , logo]) => [id, LOGO(logo)]));
+  const add = (g, label, sub, href, img = "", extra = "", rnd = false) => out.push({g, label, sub, href, img, rnd, n: snorm(label), x: snorm(`${label} ${sub} ${extra}`)});
+  D.teams.forEach(([l, id, n, logo]) => add("Teams", n, lname(l), hashOf({l, t: id}), LOGO(logo)));
+  D.players.forEach(([l, t, key, n, riot]) => add("Spieler", n, [riot, tname[t]].filter(Boolean).join(" · "), hashOf({l, t, p: key}), tlogo[t]));
+  Object.keys(league?.overview?.maps || {}).forEach(m => add("Maps", cap(m), `Map · ${league.name}`, hashOf({l: lid, map: m}), MAP_IMG(m)));
+  (league?.overview?.agents || []).forEach(([a]) => add("Agents", a, `Agent · ${league.name}`, hashOf({l: lid, ag: a}), AGENT_ICONS[a.toLowerCase()] || "", "", true));
+  meta.leagues.forEach(l => { add("Ansichten", `Liga-Meta ${l.name}`, "Maps, Agents, Bestenliste", hashOf({l: l.id, meta: true})); add("Ansichten", `Verlauf ${l.name}`, "alle gespielten Matches", hashOf({l: l.id, hist: true})); });
+  D.matches.forEach(([l, t, id, a, b, sc, st, stage]) => { const d = st ? new Date(st * 1000).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"}) : "";
+    add("Matches", `${a} ${sc} ${b}`, [stage, d, lname(l)].filter(Boolean).join(" · "), hashOf({l, t, mt: id}), "", `${a} vs ${b}`); });
+  // Teams, die nur in vergangenen Seasons dabei waren
+  for(const [id, ss] of Object.entries(meta.team_seasons || {})) if(!tname[id] && ss[0]) add("Archiv", ss[0].name, `zuletzt ${seasonLabel(ss[0].s)} · ${lname(ss[0].l)}`, hashOf({l: ss[0].l, t: id}));
+  return SIDX = {lid: league?.id, out};
+}
+function searchHits(q){
+  const ts = snorm(q).split(/\s+/).filter(Boolean);
+  if(!ts.length){
+    const T = store.get("meTeam"), P = store.get("mePlayer"), first = [];
+    if(T) first.push({g: "Schnellzugriff", label: T.tname, sub: "Mein Team", href: hashOf({l: T.lid, t: T.tid}), img: LOGO(T.logo)});
+    if(P) first.push({g: "Schnellzugriff", label: P.pname, sub: "Mein Spieler", href: hashOf({l: P.lid, t: P.tid, p: P.pkey}), img: T?.tid === P.tid ? LOGO(T.logo) : ""});
+    return [...first, ...SIDX.out.filter(x => x.g === "Ansichten")];
+  }
+  const all = ts.join(" "), order = ["Teams", "Spieler", "Maps", "Agents", "Ansichten", "Matches", "Archiv"], max = {Teams: 6, Spieler: 8, Matches: 8, Archiv: 5};
+  const by = {};
+  for(const x of SIDX.out){
+    if(!ts.every(t => x.x.includes(t))) continue;
+    // genau > Anfang > Wortanfang > enthalten > nur im Zusatz (Team, Riot-ID, Liga)
+    const w = " " + x.n.replace(/[^\p{L}\p{N}]+/gu, " ");
+    const s = x.n === all ? 5 : x.n.startsWith(all) ? 4 : ts.every(t => w.includes(" " + t)) ? 3 : ts.every(t => x.n.includes(t)) ? 2 : 1;
+    (by[x.g] ||= []).push({...x, s});
+  }
+  // Gruppen nach ihrem besten Treffer, darin nach Güte (Matches bleiben bei Gleichstand nach Datum sortiert)
+  return Object.entries(by).map(([g, l]) => { l.sort((a, b) => b.s - a.s); return {g, l: l.slice(0, max[g] || 6), s: g === "Matches" || g === "Archiv" ? 0 : l[0].s}; })
+    .sort((a, b) => b.s - a.s || order.indexOf(a.g) - order.indexOf(b.g)).flatMap(x => x.l);
+}
+function drawSearch(){
+  const q = $("#sq").value.trim();
+  sHits = searchHits(q); sSel = 0;
+  $("#sres").innerHTML = sHits.length ? sHits.map((x, i) => `${!i || sHits[i - 1].g !== x.g ? `<div class="sg">${esc(x.g)}</div>` : ""}<a href="${esc(x.href)}" id="sh${i}" data-i="${i}" role="option" tabindex="-1">${x.img ? `<img${x.rnd ? ' class="rnd"' : ""} src="${esc(x.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="sic"></span>'}<span class="sl">${esc(x.label)}</span><span class="ss">${esc(x.sub)}</span></a>`).join("")
+    : `<div class="empty">Nichts gefunden zu „${esc(q)}“.</div>`;
+  $("#sres").scrollTop = 0; selSearch(0, false);
+}
+function selSearch(i, scroll = true){
+  if(!sHits.length){ $("#sq").removeAttribute("aria-activedescendant"); return; }
+  sSel = (i + sHits.length) % sHits.length;
+  $("#sres").querySelectorAll("a").forEach((a, j) => { a.classList.toggle("on", j === sSel); a.setAttribute("aria-selected", String(j === sSel)); });
+  $("#sq").setAttribute("aria-activedescendant", "sh" + sSel);
+  if(scroll) $("#sh" + sSel).scrollIntoView({block: "nearest"});
+}
+async function openSearch(){
+  const d = $("#sdlg");
+  if(!meta || d.open || document.querySelector("dialog[open]")) return;
+  setMenu(false);
+  $("#sq").value = ""; sHits = [];
+  $("#sres").innerHTML = '<div class="empty"><span class="spin"></span> Lade…</div>';
+  d.showModal(); $("#sq").focus();
+  if(SIDX && SIDX.lid !== league?.id) SIDX = null;   // Maps/Agents gehören zur geöffneten Liga
+  try{ await searchIndex(); drawSearch(); }
+  catch(e){ $("#sres").innerHTML = '<div class="empty err">Der Suchindex konnte nicht geladen werden.</div>'; }
+}
+(() => {
+  const d = $("#sdlg");
+  $("#searchbtn").onclick = openSearch;
+  if(/Mac|iPhone|iPad/.test(navigator.platform)) $("#searchbtn kbd").textContent = "⌘ K";
+  $("#sq").oninput = () => { if(SIDX) drawSearch(); };
+  $("#sq").onkeydown = e => {
+    if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); selSearch(sSel + (e.key === "ArrowDown" ? 1 : -1)); }
+    else if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); $("#sh" + sSel)?.click(); }
+  };
+  $("#sres").onmousemove = e => { const a = e.target.closest("a"); if(a && +a.dataset.i !== sSel) selSearch(+a.dataset.i, false); };
+  $("#sres").onclick = e => { if(e.target.closest("a") && !e.ctrlKey && !e.metaKey) d.close(); };
+  d.onclick = e => { if(e.target === d) d.close(); };   // Klick neben das Fenster
+  document.addEventListener("keydown", e => {
+    if((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k"){ e.preventDefault(); d.open ? d.close() : openSearch(); }
+    else if(e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.("input, textarea, select, [contenteditable]")){ if(!document.querySelector("dialog[open]")){ e.preventDefault(); openSearch(); } }
+  });
 })();
 
 // ------------------------------------------------------------------ Start

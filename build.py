@@ -1433,10 +1433,40 @@ def hd_maps_agg(games):
     return out
 
 
+def _eco_new():
+    return {"after": {}, "vs": {}}
+
+
+def _eco_add(e, rounds, side):
+    """Economy-Verhalten eines Teams auf einer Map. after[Lage][Kaufart] = [gewonnen, Runden], Lage: Runde nach gewonnener (pw) bzw.
+    verlorener Pistol (pl), nach 1 (l1) bzw. mind. 2 verlorenen Runden in Folge (l2). vs[eigene Kaufart][Kaufart Gegner] = [gewonnen, Runden].
+    Pistol-Runden und Verlängerung (festes Startgeld) zählen nicht; nach dem Seitenwechsel beginnt die Serie neu."""
+    streak = 0   # verlorene Runden in Folge in dieser Halbzeit
+    for i, r in enumerate(rounds[:24]):
+        if i == 12:
+            streak = 0
+        if not r.get("w"):
+            streak = 0
+            continue
+        won = r["w"] == side
+        if i not in (0, 12):
+            own, opp = _buy(r["eco"][side - 1], False), _buy(r["eco"][2 - side], False)
+            x = e["vs"].setdefault(own, {}).setdefault(opp, [0, 0]); x[1] += 1; x[0] += won
+            prev = rounds[i - 1].get("w")
+            key = None
+            if i in (1, 13):
+                key = ("pw" if prev == side else "pl") if prev else None
+            elif streak:
+                key = "l1" if streak == 1 else "l2"
+            if key:
+                x = e["after"].setdefault(key, {}).setdefault(own, [0, 0]); x[1] += 1; x[0] += won
+        streak = 0 if won else streak + 1
+
+
 def hd_team_agg(tid, match_ids):
     """Rundendaten aller Matches eines Teams zusammenfassen: je Map (Seiten, Pistol, Plants/Retakes je Site,
     Kaufarten, First Kills) und je Spieler (ADR, KAST, HS%, FK/FD, Multikills, Clutches, Werte je Map für das Form-Diagramm)."""
-    maps, players, n_games = {}, {}, 0
+    maps, players, n_games, eco = {}, {}, 0, _eco_new()
     for mid in dict.fromkeys(match_ids):
         hd = core.cache.peek(f"hdm:{mid}") or {}
         m = core.cache.peek(f"match:{mid}") or {}
@@ -1452,6 +1482,7 @@ def hd_team_agg(tid, match_ids):
             mp = maps.setdefault(g["map"], {"n": 0, "rounds": 0, "atk": [0, 0], "def": [0, 0], "pistol": [0, 0], "fk": [0, 0], "thrifty": [0, 0], "after_pl": {}, "op": [0, 0],
                                             "plant": {}, "retake": {}, "buy": {}})
             mp["n"] += 1
+            _eco_add(eco, g["rounds"], side)
             first_team = {p["n"]: p["t"] for p in g["players"]}
             for i, r in enumerate(g["rounds"]):
                 won = r["w"] == side
@@ -1505,7 +1536,7 @@ def hd_team_agg(tid, match_ids):
                           "pl": x["pl"], "df": x["df"], "per": x["per"],
                           "ag": {a: [v[0], round(v[2] / v[1]), round(100 * v[3] / v[1])] for a, v in x["ag"].items() if v[1]},
                           "wk": x["wk"], "wb": x["wb"]}
-    return {"n": n_games, "maps": maps, "players": out_players} if n_games else None
+    return {"n": n_games, "maps": maps, "players": out_players, "eco": eco} if n_games else None
 
 
 def league_history(matches, bmeta):
@@ -1978,6 +2009,74 @@ def export_history(data, base, current_leagues=()):
     return seasons, team_seasons, pool
 
 
+# Teamstärke (Elo). Werte an den Seasons ab Sommer 2024 geprüft: ~65 % der Maps richtig, Prozentwerte passen zur
+# Wirklichkeit; die Tagesform (tau) sorgt dafür, dass BO2 nicht zu oft 1:1 prognostiziert werden.
+ELO = {"k": 50, "margin": 1.5, "gap": 300, "carry": 0.6, "scale": 310, "tau": 150}
+
+
+def export_strength(data, seasons):
+    """Elo aus allen gespielten Maps seit Winter 23/24 → data/strength.json. Start je Liga (1./2./3. Liga im Abstand gap),
+    zwischen zwei Seasons rückt jedes Team zum Startwert seiner Liga (Kader wechseln). Hohe Siege zählen mehr.
+    Alle Maps eines Matches werden mit der Stärke vor dem Match bewertet."""
+    R, teams, pre = {}, {}, {}
+    for s in reversed(seasons):   # älteste zuerst
+        lgs = [json.loads((data / f"league-{x['id']}.json").read_text(encoding="utf-8")) for x in s["leagues"]]
+        level = {t["id"]: _int(re.sub(r"\D.*", "", L["name"]) or 3) or 3 for L in lgs for t in L["teams"]}
+        base = lambda t: 1500 + ELO["gap"] * (2 - min(3, level.get(t, 3)))
+        for t in level:
+            R[t] = base(t) + ((R[t] - base(t)) * ELO["carry"] if t in R else 0)
+        if s.get("current"):
+            teams = {t: {"r0": round(R[t]), "h": []} for t in level}
+        ms = {m["id"]: m for L in lgs for m in L["history"]}
+        for m in sorted(ms.values(), key=lambda m: (m.get("start") or 0, m["id"])):
+            mp = [(x["s1"], x["s2"]) for x in m["maps"] if x["s1"] != x["s2"]]
+            a, b = str((m.get("t1") or {}).get("id")), str((m.get("t2") or {}).get("id"))
+            if not mp:
+                continue
+            for t in (a, b):
+                R.setdefault(t, base(t))
+            diff = R[a] - R[b]
+            p = 1 / (1 + 10 ** (-diff / 400))
+            d = ELO["k"] * sum((1 + ELO["margin"] * (abs(x - y) - 6) / 12) * ((x > y) - p) for x, y in mp)
+            R[a] += d
+            R[b] -= d
+            if s.get("current"):
+                for t, sg in ((a, 1), (b, -1)):
+                    if t in teams:
+                        teams[t]["h"].append([m["id"], round(R[t]), round(sg * d), round(sg * diff)])
+    for t, x in teams.items():
+        x["r"] = round(R[t])
+    (data / "strength.json").write_text(json.dumps({"scale": ELO["scale"], "tau": ELO["tau"], "teams": teams}, separators=(",", ":")))
+    log(f"Teamstärke: {len(teams)} Teams")
+
+
+def export_search(data, meta_leagues, opl_by_team):
+    """Kleiner Index für die globale Suche (wird erst beim Öffnen der Suche geladen): Teams, Spieler, Matches der aktuellen Season."""
+    teams, players, matches = [], [], {}
+    for lg in meta_leagues:
+        L = json.loads((data / f"league-{lg['id']}.json").read_text(encoding="utf-8"))
+        for t in L["teams"]:
+            teams.append([lg["id"], t["id"], t["name"], t.get("logo") or ""])
+            P = (opl_by_team.get(t["id"]) or {}).get("players") or {}
+            seen = set()
+            for m in (core.cache.peek(f"team:{t['id']}") or {}).get("members", []):
+                riot, nick = (m.get("riot_id") or "").split("#")[0], m.get("opl_name") or ""
+                op = P.get(riot.lower()) or P.get(nick.lower())   # wie memberKey() auf der Seite
+                key = op["name"].lower() if op else riot.lower() or nick.lower()
+                if key and key not in seen:
+                    seen.add(key)
+                    players.append([lg["id"], t["id"], key, nick or riot, riot if riot.lower() != nick.lower() else ""])
+        for m in L["history"]:
+            if m["maps"]:
+                ids = {t["id"] for t in L["teams"]}
+                own = next((str(x["id"]) for x in (m["t1"], m["t2"]) if str(x["id"]) in ids), None)
+                if own:
+                    matches[m["id"]] = [lg["id"], own, m["id"], m["t1"]["name"], m["t2"]["name"], ":".join(map(str, m["score"])), m.get("start"), m.get("stage") or ""]
+    (data / "search.json").write_text(json.dumps({"teams": teams, "players": players, "matches": sorted(matches.values(), key=lambda m: -(m[6] or 0))},
+                                                 ensure_ascii=False, separators=(",", ":")))
+    log(f"Suche: {len(teams)} Teams, {len(players)} Spieler, {len(matches)} Matches")
+
+
 def export_demographics(data, leagues, opl_by_team):
     """Demografie der aktuellen Season (Seite nur per Link: #l=…&demo). Angaben aus den OPL-Profilen.
     Veröffentlicht wird je Spieler nur Alter, Geschlecht, Land, Team und Liga-Stats – keine Namen."""
@@ -2098,6 +2197,12 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
         for mpn, v in hd_maps_agg(lg_games).items():
             if mpn in overview["maps"]:
                 overview["maps"][mpn]["hd"] = v
+        # Economy: Liga-Ø zum Vergleich (alle Teams zusammen)
+        if lg_games:
+            overview["eco"] = _eco_new()
+            for g in lg_games:
+                for side in (1, 2):
+                    _eco_add(overview["eco"], g["rounds"], side)
         vods = match_vods(league_matches[lg["id"]] + list(bmatch.values()), st.get("title", ""))
         for t in st["teams"]:
             for o in (opl_by_team.get(t["id"]), opl_all_by_team.get(t["id"])):
@@ -2215,6 +2320,9 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
             ensure_ascii=False, separators=(",", ":")))
         n_all += 1
     log(f"Alle Seasons: {n_all} Teams mit mehreren Seasons")
+
+    export_strength(data, [{"current": True, "leagues": meta_leagues}] + hist_seasons)
+    export_search(data, meta_leagues, opl_by_team)
 
     (data / "meta.json").write_text(json.dumps({
         "generated": time.time(),

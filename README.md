@@ -54,6 +54,23 @@ steht „verlegt“ an der Match-Übersicht). Gespeichert wird eine verdichtete 
 - **Version** (`HD_VERSION` in `build.py`): Liefert die Verdichtung neue Werte, wird die Version erhöht und jedes
   Match einmal neu geholt (bis dahin bleiben die alten Daten). Am schnellsten per manuellem Lauf.
 
+### Teamstärke und Siegchance
+
+`export_strength` in `build.py` rechnet eine Elo-Wertung aus allen gespielten Maps seit Winter 23/24 (`data/strength.json`):
+Start je Liga, zwischen den Seasons Annäherung an den Startwert, hohe Siege zählen mehr. Die Seite zeigt sie als Chip und Verlauf
+auf der Teamseite, als Kraftranking in der Liga-Meta und als Siegchance in Vorbereitung, Bracket und bei offenen Matches.
+Rückblick auf die Seasons ab Sommer 2024: rund 65 % der Maps richtig. Die Parameter (`ELO`) sind an denselben Seasons
+eingestellt. Veto, Kaderwechsel und Ausfälle sind nicht berücksichtigt.
+
+### Economy
+
+Teamseite und Vorbereitung zeigen, was ein Team nach gewonnener/verlorener Pistol und nach verlorenen Runden kauft und wie oft es
+die Runde gewinnt, jeweils mit Liga-Ø (`_eco_add`). Ohne Pistol-Runden und Verlängerung.
+
+### Suche
+
+`Strg+K` oder `/` sucht Teams, Spieler, Matches, Maps, Agents und Archiv-Teams. Der Index `data/search.json` wird erst beim Öffnen geladen.
+
 ### Begriffe
 
 | Begriff | Bedeutung |
