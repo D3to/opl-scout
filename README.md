@@ -58,7 +58,7 @@ steht „verlegt“ an der Match-Übersicht). Gespeichert wird eine verdichtete 
 
 `export_strength` in `build.py` rechnet eine Elo-Wertung aus allen gespielten Maps seit Winter 23/24 (`data/strength.json`):
 Start je Liga, zwischen den Seasons Annäherung an den Startwert, hohe Siege zählen mehr. Die Seite zeigt sie als Chip und Verlauf
-auf der Teamseite, als Kraftranking in der Liga-Meta und als Siegchance in Vorbereitung, Bracket und bei offenen Matches.
+auf der Teamseite, als Kraftranking in der Liga-Meta (Stärke gegen Punkte pro Match, 3. Liga: Anteil Siege) und als Siegchance in Vorbereitung, Bracket und bei offenen Matches.
 Rückblick auf die Seasons ab Sommer 2024: rund 65 % der Maps richtig. Die Parameter (`ELO`) sind an denselben Seasons
 eingestellt. Veto, Kaderwechsel und Ausfälle sind nicht berücksichtigt.
 

@@ -995,26 +995,17 @@
   @media (max-width:900px){ #searchbtn kbd,#searchbtn .st{display:none} }
   /* Teamstärke / Siegchance */
   .bs.pc{font-size:11px;font-weight:500;color:var(--mut)}
-  .wchance{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px 7px;margin-bottom:8px}
-  .chbar{display:flex;gap:2px;height:18px} .chbar span{display:flex;align-items:center;justify-content:center;min-width:3px;overflow:hidden;white-space:nowrap;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums;color:var(--bg)}
-  .chbar .a{background:var(--acc);border-radius:4px 0 0 4px} .chbar .b{background:var(--link);border-radius:0 4px 4px 0} .chbar .d{background:var(--panel2);color:var(--txt)}
-  .chleg{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:5px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums} .chleg > :last-child{text-align:right}
-  .chleg > span:not(.m){overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .chleg b{color:var(--txt);font-weight:600} .chleg .m{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-  /* Kraftranking: Strecke vom Saisonstart (Ring) bis heute (Punkt) auf gemeinsamer Skala */
-  .strlist{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 12px 6px}
-  .strrow{display:grid;grid-template-columns:18px 18px minmax(110px,200px) minmax(110px,1fr) 38px 40px 70px;column-gap:9px;align-items:center;height:23px;font-size:12.5px;font-variant-numeric:tabular-nums}
-  .strrow:not(.hd):hover{background:var(--panel2);box-shadow:-6px 0 0 var(--panel2),6px 0 0 var(--panel2)} .strrow.hd{color:var(--mut);font-size:11px;height:22px}
-  .strrow img{width:17px;height:17px;object-fit:contain} .strrow .tlink{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .strrow .n{text-align:right}
-  .strack{position:relative;height:100%;margin:0 8px} .strack > *{position:absolute;top:50%}
-  .strack .g{top:0;bottom:0;width:1px;background:var(--line)} .strack .g.avgv{width:0;background:none;border-left:1.5px dashed var(--mut)}
-  .strack .gl{transform:translate(-50%,-50%);font-size:11px;white-space:nowrap}
-  .strack{container-type:inline-size} .strack .ln{height:3px;margin-top:-1.5px;border-radius:2px} .strack .ln.up{background:var(--good)} .strack .ln.dn{background:var(--bad)}
-  .strack .p0,.strack .p1{width:10px;height:10px;box-sizing:border-box;border-radius:50%;transform:translate(-50%,-50%)} .strack .p0{width:8px;height:8px;background:var(--panel);border:2px solid var(--mut)}
-  .strack .p1{width:11px;height:11px;background:var(--txt);border:2px solid var(--panel)}
+  .wchance{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(80px,1.6fr) auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;margin-bottom:8px;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .wchance b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600} .wchance b:first-child{text-align:right}
+  .chbar{display:flex;gap:2px;height:16px;align-items:center} .chbar span{min-width:3px;height:9px} .chbar .a{background:var(--acc);border-radius:4px 0 0 4px} .chbar .b{background:var(--link);border-radius:0 4px 4px 0} .chbar .d{background:var(--mut);opacity:.45}
+  @media (max-width:480px){ .wchance{gap:7px;padding:7px 10px} }
+  /* Kraftranking: Stärke gegen Punkte, ein Logo je Team */
+  #pwchart{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden} #pwchart svg{display:block}
+  #pwchart .gr{stroke:var(--line)} #pwchart .ax{font-size:11px;fill:var(--mut);font-variant-numeric:tabular-nums} #pwchart .trend{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:6 4}
+  #pwchart .tm{cursor:pointer} #pwchart .tm:focus{outline:none} #pwchart .tm circle{fill:var(--panel2);stroke:var(--line)} #pwchart .tm:hover circle,#pwchart .tm:focus circle{stroke:var(--txt);stroke-width:1.5} #pwchart .tm line{stroke:var(--mut)} #pwchart .true{fill:var(--txt);stroke:var(--panel);pointer-events:none}
+  #pwchart .tm text{font-size:11.5px;fill:var(--txt);paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}
   .strfoot{display:flex;flex-wrap:wrap;gap:3px 14px;margin:5px 2px 0;font-size:11.5px;color:var(--mut)} .strfoot span{display:inline-flex;align-items:center;gap:6px}
-  .strfoot i{display:inline-block;box-sizing:border-box} .strfoot .k0{width:8px;height:8px;border:2px solid var(--mut);border-radius:50%} .strfoot .k1{width:9px;height:9px;background:var(--txt);border-radius:50%} .strfoot .kown{width:16px;height:2px;background:var(--txt)} .strfoot .kgh{width:16px;height:1px;background:var(--mut);opacity:.6} .strfoot .kup,.strfoot .kdn{width:8px;height:8px;border-radius:50%;background:var(--good)} .strfoot .kdn{background:var(--bad)} .strfoot .kl{width:16px;border-top:1.5px dashed var(--mut)}
-  @container (max-width:230px){ .strack .gl.mid{display:none} }
-  @media (max-width:700px){ .strrow{grid-template-columns:18px 17px minmax(0,1.2fr) minmax(56px,.8fr) 32px 34px;column-gap:7px;font-size:12px} .strrow .pl{display:none} }
+  .strfoot i{display:inline-block;box-sizing:border-box} .strfoot .kown{width:16px;height:2px;background:var(--txt)} .strfoot .kgh{width:16px;height:1px;background:var(--mut);opacity:.6} .strfoot .kup,.strfoot .kdn{width:8px;height:8px;border-radius:50%;background:var(--good)} .strfoot .kdn{background:var(--bad)} .strfoot .kl{width:16px;border-top:1.5px dashed var(--mut)}
   /* Stärke-Verlauf */
   #strchart{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden} #strchart svg{display:block}
   #strchart .gr{stroke:var(--line)} #strchart .ax{font-size:11px;fill:var(--mut);font-variant-numeric:tabular-nums} #strchart .avgl{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:6 4}
@@ -1023,9 +1014,9 @@
   #strchart .halo{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round} #strchart .own{fill:none;stroke:var(--txt);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
   #strchart .pt circle{stroke:var(--panel);stroke-width:2} #strchart .pt .hit{fill:transparent;stroke:none} #strchart .pt .up{fill:var(--good)} #strchart .pt .dn{fill:var(--bad)} #strchart .pt .st{fill:var(--mut)}
   #strchart .pt{cursor:default} #strchart .pt:hover .m,#strchart .pt:focus .m{stroke:var(--txt)} #strchart .pt:focus{outline:none} #strchart .now{font-size:14px;font-weight:700;fill:var(--txt)}
-  /* Economy: Kaufstufen als einfarbige Reihe (dunkel → hell = mehr Geld), geprüft auf Abstand und Farbenblindheit */
-  .ecos{--e1:#3f5677;--e2:#4f7fc0;--e3:#7fb0f5;--e4:#c3dcff;--i1:#fff;--i2:#fff;--i3:#0f1218;--i4:#0f1218;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:10px;align-items:stretch}
-  :root[data-theme="light"] .ecos{--e1:#8fb2df;--e2:#5b8bd0;--e3:#2f69b8;--e4:#123f7d;--i1:#0f1218;--i2:#0f1218;--i3:#fff;--i4:#fff}
+  /* Economy: Kaufstufen als Goldreihe (dunkel → hell = mehr Geld, im hellen Modus umgekehrt), geprüft auf Abstand und Farbenblindheit */
+  .ecos{--e1:#6b4a12;--e2:#a87416;--e3:#e0a62e;--e4:#f8dc93;--i1:#fff;--i2:#0f1218;--i3:#0f1218;--i4:#0f1218;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:10px;align-items:stretch}
+  :root[data-theme="light"] .ecos{--e1:#d9a53a;--e2:#b27c14;--e3:#80560c;--e4:#4a3005;--i1:#0f1218;--i2:#0f1218;--i3:#fff;--i4:#fff}
   .ecoc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px 4px;display:flex;flex-direction:column} .ecoc h4{margin:0 0 2px;font-size:13px}
   .ecoleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:3px;font-size:11.5px;color:var(--mut);min-height:16px} .ecoleg span{display:inline-flex;gap:6px;align-items:center} .ecoleg i{width:11px;height:11px;border-radius:2px;flex:none}
   .ecoleg .kd{border-radius:50%;background:var(--txt)} .ecoleg .kt{width:3px;height:13px;border-radius:1px;background:var(--mut)}
@@ -3278,7 +3269,8 @@ function renderMeta(){
     const k = h.dataset.lb; lbSort = lbSort.k === k ? {k, dir: -lbSort.dir} : {k, dir: k === "name" || k === "team" ? 1 : -1}; rerender(); });
   $("#lbmin").onchange = e => { lbMin = +e.target.value; rerender(); };
   if($("#lball")) $("#lball").onclick = () => { lbAll = !lbAll; rerender(); };
-  document.querySelectorAll(".lbtable .tlink, .strrow .tlink").forEach(el => el.onclick = () => openTeamFromMeta(el.dataset.team));
+  strRO.disconnect(); if($("#pwchart")){ drawPower(); strRO.observe($("#pwchart")); }   // sofort zeichnen, sonst springt die Seite beim Sortieren
+  document.querySelectorAll(".lbtable .tlink").forEach(el => el.onclick = () => openTeamFromMeta(el.dataset.team));
   document.querySelectorAll(".lbtable .plink").forEach(el => el.onclick = () => openPlayerById(el.dataset.team, el.dataset.key));
   $("#detail").scrollTop = keep; if(isMobile()) window.scrollTo(0, keepW);
 }
@@ -4761,9 +4753,9 @@ function chanceHtml(a, b, bo, nameA, nameB){
   const c = chance(String(a), String(b), bo);
   if(!c) return "";
   const lo = Math.min(99, Math.max(1, Math.round(100 * c.w))), hi = bo === 2 ? Math.min(99, Math.max(1, Math.round(100 * c.l))) : 100 - lo, mid = 100 - lo - hi;
-  const seg = (cls, p) => `<span class="${cls}" style="flex:${p} 1 0">${p >= 10 ? (cls === "d" && p >= 20 ? "1:1 · " : "") + p + " %" : ""}</span>`, small = p => p < 10 ? ` ${p} %` : "";
-  return `<div class="wchance"><div class="chbar" role="img" aria-label="${esc(chanceTip(c))}">${seg("a", lo)}${bo === 2 ? seg("d", mid) : ""}${seg("b", hi)}</div>
-    <div class="chleg"><span title="${esc(nameA)}">${small(lo).trim()} <b>${esc(nameA)}</b></span><span class="m">Elo ${c.a} : ${c.b} ${tip(`Siegchance${bo === 2 ? ", Mitte = 1:1" : ""}, berechnet aus der Teamstärke (Elo) aller Ligaergebnisse seit Winter 23/24. Siege gegen starke Teams und hohe Siege zählen mehr. Veto, Kaderwechsel und Ausfälle sind nicht berücksichtigt. Im Rückblick waren rund 65 % der Maps richtig vorhergesagt.`)}</span><span title="${esc(nameB)}">${small(hi).trim()} <b>${esc(nameB)}</b></span></div></div>`;
+  const seg = (cls, p) => `<span class="${cls}" style="flex:${p} 1 0"></span>`;
+  const txt = `${nameA} gewinnt: ${lo} %${bo === 2 ? `\nUnentschieden 1:1: ${mid} %` : ""}\n${nameB} gewinnt: ${hi} %\nTeamstärke (Elo) ${c.a} gegen ${c.b}`;
+  return `<div class="wchance"><b title="${esc(nameA)}">${esc(nameA)}</b><span>${lo} %</span><div class="chbar tipel" tabindex="0" role="img" aria-label="${esc(txt)}" data-tip="${esc(txt)}">${seg("a", lo)}${bo === 2 ? seg("d", mid) : ""}${seg("b", hi)}</div><span>${hi} %</span><b title="${esc(nameB)}">${esc(nameB)}</b>${tip(`Siegchance${bo === 2 ? ` (grau = 1:1, ${mid} %)` : ""}, berechnet aus der Teamstärke (Elo ${c.a} gegen ${c.b}) aller Ligaergebnisse seit Winter 23/24. Siege gegen starke Teams und hohe Siege zählen mehr. Veto, Kaderwechsel und Ausfälle sind nicht berücksichtigt. Im Rückblick waren rund 65 % der Maps richtig vorhergesagt.`)}</div>`;
 }
 function strengthHtml(T){
   if(T.season || !STR?.teams[T.id]?.h.length) return "";
@@ -4823,19 +4815,60 @@ function drawStrength(){
   });
 }
 // neu zeichnen, sobald sich die Breite ändert – auch beim ersten Einblenden (am Handy ist die Ansicht beim Rendern noch versteckt)
-const strRO = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if(w && w !== +e.target.dataset.w){ e.target.dataset.w = w; drawStrength(); } });
-// Kraftranking der Liga (Liga-Meta): Strecke vom Saisonstart bis heute, alle Teams auf derselben Skala
+const strRO = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if(w && w !== +e.target.dataset.w){ e.target.dataset.w = w; e.target.id === "pwchart" ? drawPower() : drawStrength(); } });
+// Kraftranking der Liga (Liga-Meta): Stärke gegen Punkte pro Match (3. Liga ohne Punkte: Anteil Siege)
+function powerData(){
+  const pts = league.teams.some(t => t.stats?.points != null);
+  return {pts, T: league.teams.map(t => ({t, s: strOf(t.id), y: +(pts ? t.stats?.points : t.stats?.wins) / +t.stats?.played})).filter(x => x.s && Number.isFinite(x.y)).sort((a, b) => b.s.r - a.s.r)};
+}
 function powerHtml(){
-  const T = league.teams.map(t => ({t, s: strOf(t.id)})).filter(x => x.s).sort((a, b) => b.s.r - a.s.r);
-  if(T.length < 2) return "";
-  const v = T.flatMap(x => [x.s.r, x.s.r0]), lo = Math.floor((Math.min(...v) - 5) / 100) * 100, hi = Math.ceil((Math.max(...v) + 5) / 100) * 100;
-  const X = r => (100 * (r - lo) / (hi - lo)).toFixed(2) + "%", step = hi - lo > 500 ? 200 : 100, avg = Math.round(T.reduce((a, x) => a + x.s.r, 0) / T.length);
-  const ticks = []; for(let r = lo; r <= hi; r += step) ticks.push(r);
-  const grid = ticks.map(r => `<span class="g" style="left:${X(r)}"></span>`).join("") + `<span class="g avgv" style="left:${X(avg)}"></span>`;
-  return `<div class="sechead"><h3>Kraftranking ${tip("Teamstärke (Elo) aus allen Ligaergebnissen seit Winter 23/24. Anders als die Tabelle berücksichtigt sie, gegen wen gewonnen wurde, und vergleicht auch über Gruppen hinweg.")}</h3></div>
-    <div class="strlist"><div class="strrow hd"><span>#</span><span></span><span>Team</span><span class="strack">${ticks.map((r, i) => `<span class="gl${i && i < ticks.length - 1 ? " mid" : ""}" style="left:${X(r)}">${r}</span>`).join("")}</span><span class="n">Stärke</span><span class="n dl">Season</span><span class="n pl">Tabelle</span></div>${T.map(({t, s}) => { const d = s.r - s.r0, a = Math.min(s.r, s.r0), b = Math.max(s.r, s.r0);
-      return `<div class="strrow"><span class="sub">${s.pos}</span><img src="${esc(LOGO(t.logo))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="tlink" data-team="${esc(t.id)}">${esc(t.name)}</span><span class="strack tipel" data-tip="${esc(`${t.name}\nSaisonstart ${s.r0} → heute ${s.r} (${d > 0 ? "+" : ""}${d})\nLiga-Ø ${avg}`)}">${grid}<span class="ln ${d >= 0 ? "up" : "dn"}" style="left:${X(a)};width:${(100 * (b - a) / (hi - lo)).toFixed(2)}%"></span><span class="p0" style="left:${X(s.r0)}"></span><span class="p1" style="left:${X(s.r)}"></span></span><b class="n">${s.r}</b><span class="n dl ${d > 0 ? "pos-up" : d < 0 ? "pos-dn" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}</span><span class="n pl sub">${t.group ? `${esc(t.group)} · ` : ""}Platz ${esc(t.rank)}</span></div>`; }).join("")}</div>
-    <div class="strfoot"><span><i class="k0"></i>Saisonstart</span><span><i class="k1"></i>heute</span><span><i class="kl"></i>Liga-Ø ${avg}</span></div>`;
+  const {pts, T} = powerData(), u = pts ? "Punkte" : "Siege";
+  if(T.length < 3) return "";
+  return `<div class="sechead"><h3>Kraftranking: Stärke und ${u} ${tip(`Waagerecht die Teamstärke (Elo) aus allen Ligaergebnissen seit Winter 23/24, senkrecht ${pts ? "die Punkte pro Match" : "der Anteil gewonnener Matches"} dieser Season. Über der Linie: mehr ${u} als für die Stärke üblich, etwa durch leichtere Gegner oder kampflose Siege. Klick öffnet das Team, am Handy zweimal tippen.`)}</h3></div><div id="pwchart"></div>
+    <div class="strfoot"><span><i class="kl"></i>üblich für die Stärke</span><span>darüber: mehr ${u} als erwartet, darunter: weniger</span></div>`;
+}
+function drawPower(){
+  const box = $("#pwchart"), W = box?.clientWidth;
+  if(!W) return;
+  const {pts, T} = powerData(), small = W < 520, H = small ? 330 : 360, pl = 46, pr = 20, pt = 18, pb = 40;
+  const v = T.map(x => x.s.r), lo = Math.floor((Math.min(...v) - 15) / 100) * 100, hi = Math.ceil((Math.max(...v) + 15) / 100) * 100, top = pts ? Math.max(1, Math.ceil(Math.max(...T.map(x => x.y)))) : 1;
+  const X = r => pl + (W - pl - pr) * (r - lo) / (hi - lo), Y = p => pt + (H - pt - pb) * (1 - p / top);
+  const mx = v.reduce((a, b) => a + b, 0) / T.length, my = T.reduce((a, x) => a + x.y, 0) / T.length, k = T.reduce((a, x) => a + (x.s.r - mx) * (x.y - my), 0) / (T.reduce((a, x) => a + (x.s.r - mx) ** 2, 0) || 1), fit = r => my + k * (r - mx);
+  // Linie nur innerhalb des Wertebereichs zeichnen
+  const ends = k ? [lo, hi, mx - my / k, mx + (top - my) / k].filter(r => r >= lo && r <= hi && fit(r) > -1e-6 && fit(r) < top + 1e-6).sort((a, b) => a - b) : [lo, hi];
+  let g = "";
+  for(let i = 0; i <= 4; i++){ const p = top * i / 4; if(pts && top * i % 2) continue; g += `<line class="gr" x1="${pl}" x2="${W - pr}" y1="${Y(p)}" y2="${Y(p)}"/><text class="ax" x="${pl - 8}" y="${Y(p) + 4}" text-anchor="end">${pts ? String(p).replace(".", ",") : Math.round(100 * p) + " %"}</text>`; }
+  for(let r = lo, st = (hi - lo) / 100 > (small ? 4 : 12) ? 200 : 100; r <= hi; r += st) g += `<text class="ax" x="${X(r)}" y="${H - pb + 17}" text-anchor="middle">${r}</text>`;
+  // Logos: bei Überlappung etwas ausweichen, Strich und Punkt zeigen den echten Wert. Danach Namen, wo Platz ist
+  const R = small ? (T.length > 20 ? 7.5 : 9) : T.length > 20 ? 10 : 12, put = [], hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  for(const x of T){
+    const x0 = X(x.s.r), y0 = Y(x.y), free = ([a, b]) => a >= pl + R - 6 && a <= W - R - 2 && b >= R + 1 && b <= H - pb + 6 && !put.some(p => Math.hypot(p.cx - a, p.cy - b) < 2 * R);
+    // kleinster Weg zu einem freien Platz: Ringe um den echten Wert, höchstens zwei Logo-Breiten
+    let pos = [x0, y0];
+    for(let r = 0; r <= 4 * R; r += 2){ const c = [...Array(r ? 16 : 1).keys()].map(i => [x0 + r * Math.sin(i * Math.PI / 8), y0 - r * Math.cos(i * Math.PI / 8)]).find(free); if(c){ pos = c; break; } }
+    put.push({...x, cx: pos[0], cy: pos[1], x0, y0, off: Math.hypot(pos[0] - x0, pos[1] - y0)});
+  }
+  const used = put.map(p => [p.cx - R, p.cy - R, p.cx + R, p.cy + R]), cv = drawPower.cv ||= document.createElement("canvas").getContext("2d");
+  cv.font = `11.5px ${getComputedStyle(box).fontFamily}`;
+  for(const p of put){
+    const n = p.t.name.length > 20 ? p.t.name.slice(0, 19) + "…" : p.t.name, w = cv.measureText(n).width + 2;
+    for(const [x, y, a] of [[p.cx + R + 4, p.cy + 4, "start"], [p.cx - R - 4, p.cy + 4, "end"], [p.cx, p.cy + R + 12, "middle"], [p.cx, p.cy - R - 4, "middle"]]){
+      const l = a === "start" ? x : a === "end" ? x - w : x - w / 2, b = [l, y - 10, l + w, y + 3];
+      if(l < pl || l + w > W - 4 || b[1] < 1 || b[3] > H - pb + 4 || used.some(u => hit(u, b))) continue;
+      used.push(b); p.lab = `<text x="${x}" y="${y}" text-anchor="${a}">${esc(n)}</text>`; break;
+    }
+  }
+  const num = y => pts ? `${y.toFixed(2).replace(".", ",")} Punkte pro Match` : `${Math.round(100 * y)} % Siege`;
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Teamstärke gegen ${pts ? "Punkte pro Match" : "Siege"}">${g}
+    <text class="ax" x="${W - pr}" y="${H - 6}" text-anchor="end">Stärke (Elo) →</text><text class="ax" x="${pl}" y="${H - 6}">↑ ${pts ? "Punkte pro Match" : "gewonnene Matches"}</text>
+    <line class="trend" x1="${X(ends[0])}" y1="${Y(fit(ends[0]))}" x2="${X(ends.at(-1))}" y2="${Y(fit(ends.at(-1)))}"/>
+    ${put.map(p => { const d = p.s.r - p.s.r0, e = p.y - fit(p.s.r), t = `${p.t.name}\nStärke ${p.s.r} (Platz ${p.s.pos} von ${p.s.of}), ${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)} seit Saisonstart\n${num(p.y)}, Tabelle: ${p.t.group ? `Gruppe ${p.t.group}, ` : ""}Platz ${p.t.rank}\n${e >= 0 ? "Mehr" : "Weniger"} ${pts ? "Punkte" : "Siege"} als für die Stärke üblich`;
+      return `<g class="tm tipel" tabindex="0" role="link" data-team="${esc(p.t.id)}" aria-label="${esc(t)}" data-tip="${esc(t)}">${p.off > 4 ? `<line x1="${p.x0}" x2="${p.cx}" y1="${p.y0}" y2="${p.cy}"/>` : ""}<circle cx="${p.cx}" cy="${p.cy}" r="${R}"/><image href="${esc(LOGO(p.t.logo))}" x="${p.cx - R * .7}" y="${p.cy - R * .7}" width="${R * 1.4}" height="${R * 1.4}"/>${p.lab || ""}</g>`; }).join("")}${put.filter(p => p.off > 4).map(p => `<circle class="true" cx="${p.x0}" cy="${p.y0}" r="2"/>`).join("")}</svg>`;
+  let last = null;
+  box.querySelectorAll(".tm").forEach(el => {
+    el.onclick = () => { if(!matchMedia("(hover:hover)").matches && last !== el){ last = el; return; } openTeamFromMeta(el.dataset.team); };
+    el.onkeydown = e => { if(e.key === "Enter") openTeamFromMeta(el.dataset.team); };
+  });
 }
 
 // ================================================================== Economy-Verhalten (Rundendaten, build.py: _eco_add)
