@@ -2094,9 +2094,40 @@ def news_snapshot(leagues, region, league_matches, bmatch):
     return {"t": now, "src": src, "teams": teams, "matches": matches}
 
 
+def _peaks(teams):
+    """Person → [Riot-ID, Peak dieses Accounts, höchster Peak über alle Accounts]."""
+    return {u: [m["r"], m["k"], m["k"]] for t in teams.values() for u, m in (t["m"] or {}).items() if m.get("r") and m.get("k") is not None}
+
+
+def news_peaks(old, new):
+    """Erstmals Immortal oder Radiant: je Person eine Meldung, auch bei mehreren Teams oder Teamwechsel.
+    Die Rekorde stehen in snap["peaks"] und bleiben erhalten, wenn jemand gerade kein Team hat."""
+    out, best = [], dict(old["peaks"] if "peaks" in old else _peaks(old["teams"]))
+    for u, (r, k, _) in _peaks(new["teams"]).items():
+        p = best.get(u)
+        if not p:
+            best[u] = [r, k, k]
+            continue
+        top = max(k, p[2])
+        if p[0].lower() == r.lower() and _rank_group(k) > _rank_group(p[2]) and _rank_group(k) >= 7:   # anderer Account: nur merken
+            tms = [t for t, x in new["teams"].items() if u in (x["m"] or {})]
+            t = new["teams"][tms[0]]
+            e = {"tm": tms[0], "l": t["l"], "u": u, "n": t["m"][u]["n"], "k": "peak", "b": RANK_GROUPS[_rank_group(k)], "tier": k,
+                 "t": new["t"], "t0": old["t"]}
+            if tms[1:]:
+                e["tms"] = tms[1:]         # weitere Teams dieser Person
+                l2 = next((new["teams"][x]["l"] for x in tms[1:] if new["teams"][x]["l"] != t["l"]), None)
+                if l2:
+                    e["l2"] = l2
+            out.append(e)
+        best[u] = [r, max(k, p[1]) if p[0].lower() == r.lower() else k, top]
+    new["peaks"] = best
+    return out
+
+
 def news_diff(old, new):
     """Unterschiede zweier Stände als Meldungen. t = festgestellt, t0 = letzter Stand davor (dazwischen ist es passiert).
-    Verändert `new`, wo ein alter Wert weiter gelten muss (leere Kaderseite, fehlende Riot-ID, höchster Peak)."""
+    Verändert `new`, wo ein alter Wert weiter gelten muss (leere Kaderseite, fehlende Riot-ID)."""
     out, ot, nt = [], old["teams"], new["teams"]
     leagues_old = {x["l"] for x in ot.values()}
     # Zeiten aus der Quelle, nicht vom Lauf: stündliche Läufe rechnen mit unveränderten OPL-Daten
@@ -2128,16 +2159,10 @@ def news_diff(old, new):
                 continue
             if not y["r"]:
                 y["r"], y["k"] = x["r"], x["k"]
-            elif x["r"].lower() != y["r"].lower():
-                out.append({**who, "k": "riot", "b": y["r"]})   # bewusst ohne die alte ID
-                continue                    # anderer Account: Peak nicht vergleichbar
-            if x["k"] is not None:
-                if _rank_group(y["k"]) > _rank_group(x["k"]) and _rank_group(y["k"]) >= 5:
-                    out.append({**who, "k": "peak", "b": RANK_GROUPS[_rank_group(y["k"])], "tier": y["k"], "t": new["t"], "t0": old["t"]})
-                y["k"] = max(x["k"], y["k"] or 0)
         for u, x in a["m"].items():
             if u not in b["m"]:
                 out.append({**base, "u": u, "n": x["n"], "k": "leave", "p": x["p"]})
+    out += news_peaks(old, new)
     leagues_new = {x["l"] for x in nt.values()}
     for tid, a in ot.items():
         if tid not in nt and a["l"] in leagues_new:
@@ -2181,6 +2206,25 @@ def news_merge(news, add):
     return news
 
 
+def news_ranks(news, snap, region):
+    """Hängt an Zu- und Abgänge den aktuellen Rang: rk = [Tier, Name, Stand]. Ohne Team wird niemand mehr aktualisiert,
+    dann bleibt der letzte bekannte Rang stehen (auch wenn der Spieler später aus dem Cache fällt)."""
+    rid = {}
+    for k in list(core.cache.data):
+        if k.startswith("riot:"):
+            rid[_uid(k)] = core.cache.peek(k)
+    for t in snap["teams"].values():
+        rid.update({u: m["r"] for u, m in (t["m"] or {}).items() if m.get("r")})
+    for e in news:
+        if e["k"] not in ("join", "leave") or not rid.get(e["u"]):
+            continue
+        s = core.cache.peek(stats_key(region, rid[e["u"]])) or {}
+        cur = s.get("current")
+        if s.get("updated") and cur is not None:
+            ranked = (cur.get("tier") or 0) >= 3
+            e["rk"] = [cur["tier"] if ranked else 0, (cur.get("name") or "") if ranked else "", round(s["updated"])]
+
+
 def news_seed(seed, now):
     """Rückblick vor dem ersten Lauf: config/news_seed.json enthält ältere Kaderstände nur als OPL-Nummern (keine Namen).
     Namen kommen aus dem Cache; wer dort nicht mehr vorkommt, wird übersprungen."""
@@ -2222,7 +2266,9 @@ def export_news(data, leagues, region, league_matches, bmatch):
         f = HERE / "config" / "news_seed.json"
         if f.exists():
             news = news_seed(json.loads(f.read_text(encoding="utf-8")), new)
+        new["peaks"] = _peaks(new["teams"])
     news = [e for e in news if e["t"] > new["t"] - NEWS_DAYS * 86400][-1500:]
+    news_ranks(news, new, region)
     core.cache.set("news_snap", new)
     core.cache.set("news", news)
     # Namen und Logos aller vorkommenden Teams (auch ausgeschiedener)

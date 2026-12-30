@@ -425,7 +425,7 @@
   .formleg .ln.trend{border-color:var(--acc);border-top-width:3px} .formleg .ln.own{border-color:var(--warn);border-top-style:dashed} .formleg .ln.lg{border-color:var(--mut);border-top-style:dotted}
   .agic{width:22px;height:22px;border-radius:50%;vertical-align:middle;background:var(--panel2)}
   .sidetabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
-  .sidetabs button{flex:1 1 auto;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mut);padding:9px 4px;font-weight:600;font-size:13px;white-space:nowrap;min-width:0}
+  .sidetabs button{flex:1 1 auto;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mut);padding:9px 3px;font-weight:600;font-size:12.5px;letter-spacing:-.01em;white-space:nowrap;min-width:0}
   .sidetabs button:hover{color:var(--txt)}
   .sidetabs button.on{color:var(--txt);border-bottom-color:var(--acc)}
   .sidetabs button:disabled{opacity:.4;cursor:default}
@@ -458,12 +458,12 @@
   .stable td,.stable th{padding-left:5px;padding-right:5px}
   .sres small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-left:14px}
   .sres.win{color:var(--good)} .sres.po{color:var(--zpo)} .sres.safe{color:var(--zsafe)} .sres.down{color:var(--zdown)} .sres.rel,.sres.live{color:var(--zrel)}
-  .sidetabs button.sidegear{flex:0 0 40px;padding:9px 0;color:var(--mut)}
+  .sidetabs button.sidegear{flex:0 0 28px;padding:9px 0;color:var(--mut)}
   body.tools-open .sidetabs button.sidegear{color:var(--acc)}
   /* Filter/Sortierung nur bei offenem ⚙ (Admin-Hinweise bleiben sichtbar) */
   body:not(.tools-open) .sidetools{display:none !important}
   .ic-gear{width:16px;height:16px;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'/%3E%3C/svg%3E")}
-  .kost{margin-left:4px;font-size:9px;font-weight:600;padding:1px 5px;border-radius:9px;vertical-align:1px}
+  .kost{margin-left:3px;font-size:8.5px;font-weight:600;padding:1px 4px;border-radius:9px;vertical-align:1px}
   .kost:empty{display:none}
   .kost.pre{background:color-mix(in srgb, var(--warn) 18%, transparent);color:var(--warn)}
   .kost.live{background:color-mix(in srgb, var(--bad) 20%, transparent);color:var(--bad)}
@@ -1039,7 +1039,7 @@
   .dlg p{color:var(--mut);font-size:13px;margin:6px 0}
   .dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
   /* News */
-  .newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:4px;vertical-align:2px} .newdot[hidden]{display:none}
+  .newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:3px;vertical-align:2px} .newdot[hidden]{display:none}
   .nwbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;align-items:center} .nwbar .nwsep{width:1px;height:18px;background:var(--line);margin:0 4px}
   .nwcard{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:6px}
   .nwcard>img,.nwcard>.nwph{width:28px;height:28px;border-radius:4px;object-fit:contain;grid-row:1/span 2}
@@ -1047,6 +1047,7 @@
   .nwl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:3px 8px;font-size:13px;line-height:1.5;margin-top:2px}
   .nwk{color:var(--mut);white-space:nowrap} .nwk b{display:inline-block;width:1.5em;font-weight:700} .nwk.in b{color:var(--good)} .nwk.out b{color:var(--bad)}
   .nwv{overflow-wrap:anywhere} .nwv a{color:inherit;text-decoration-color:var(--mut);text-underline-offset:2px} .nwv small{color:var(--mut);font-size:12px}
+  .nwv.ppl{display:flex;flex-wrap:wrap;gap:1px 18px} .nwr{color:var(--mut);font-size:12px;white-space:nowrap;margin-left:2px} .nwr img{width:17px;height:17px;vertical-align:-4px;margin-right:3px}
   .tnews .nwp{font-size:12px;color:var(--mut);margin:8px 0 0} .tnews .nwp:first-child{margin-top:0}
 </style>
 <script>
@@ -1081,8 +1082,8 @@
       <button data-v="table" role="tab" title="Tabelle und Teams">Tabelle</button>
       <button data-v="meta" role="tab" title="Liga-weite Auswertung: Maps, Agents, Comps, Bestenliste">Meta</button>
       <button data-v="ko" role="tab" title="K.-o.-Runden: Wildcard, Playoffs, Relegation">K.-o.<span class="kost" id="kost"></span></button>
-      <button data-v="hist" role="tab" title="Alle gespielten Matches der Liga, neueste zuerst, mit Suche">Verlauf</button>
       <button data-v="news" role="tab" title="Kader-Änderungen, Verlegungen und andere Neuigkeiten">News<i class="newdot" id="newsdot" hidden></i></button>
+      <button data-v="hist" role="tab" title="Alle gespielten Matches der Liga, neueste zuerst, mit Suche">Verlauf</button>
       <button id="toolsbtn" class="sidegear" title="Anzeige und Sortierung der Tabelle" aria-label="Anzeige und Sortierung" aria-expanded="false" aria-controls="sidetools"><i class="ic ic-gear"></i></button>
     </div>
     <div class="sidetools" id="sidetools">
@@ -3100,7 +3101,7 @@ function bracketPathHtml(T){
 // t = festgestellt, t0 = letzter Datenstand davor. Liegt mehr als ein Tag dazwischen, steht der Zeitraum dabei.
 let NEWS = null, newsF = {all: !!store.get("newsAll"), g: null};
 // Art → [Beschriftung, Zeichen, Klasse, Filtergruppe]
-const NEWS_K = {join: ["Zugang", "+", "in", "roster"], leave: ["Abgang", "−", "out", "roster"], role: ["Rolle", "↔", "", "roster"], riot: ["Riot-ID", "@", "", "roster"],
+const NEWS_K = {join: ["Zugang", "+", "in", "roster"], leave: ["Abgang", "−", "out", "roster"], role: ["Rolle", "↔", "", "roster"],
   peak: ["Peak", "↑", "in", "rank"], moved: ["Verlegt", "→", "", "match"], score: ["Ergebnis", "✎", "", "match"],
   name: ["Name", "✎", "", "team"], in: ["Neu", "+", "in", "team"], out: ["Raus", "−", "out", "team"]};
 const NEWS_G = [["roster", "Kader"], ["match", "Matches"], ["team", "Teams"], ["rank", "Ränge"]];
@@ -3108,15 +3109,21 @@ const newsTeam = id => NEWS.teams[id]?.[0] || "?";
 const newsLid = (id, l) => meta.team_league?.[id] || l;
 const newsTeamLink = (id, l) => meta.team_league?.[id] ? `<a href="${esc(hashOf({l: newsLid(id, l), t: id}))}">${esc(newsTeam(id))}</a>` : esc(newsTeam(id));
 const newsPlayer = e => e.c ? `<a href="${esc(hashOf({l: newsLid(e.tm, e.l), t: e.tm, p: e.n.toLowerCase()}))}">${esc(e.n)}</a>` : esc(e.n);
+// Rang bei Zu- und Abgängen; ohne Team wird er nicht mehr aktualisiert, dann ist es der letzte bekannte
+function newsRank(e){
+  if(!e.rk) return "";
+  const [tier, name, t] = e.rk, old = meta.generated - t > 3 * 86400;
+  const title = `${old ? "Letzter bekannter" : "Aktueller"} Rang, Stand ${fmtTime(t)}`;
+  return ` <span class="nwr" title="${esc(title)}">${tier ? `<img src="${RANK_ICON(tier)}" alt="">${esc(name)}` : "ohne Rang"}</span>`;
+}
 function newsText(e){
   const pos = e.p && e.p !== "Player" ? ` <small>${esc(e.p)}</small>` : "";
   const when = t => new Date(t * 1000).toLocaleString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
   switch(e.k){
-    case "join": return newsPlayer(e) + pos + (e.fr ? ` <small>von</small> ${newsTeamLink(e.fr)}` : "");
-    case "leave": return newsPlayer(e) + pos + (e.to ? ` <small>zu</small> ${newsTeamLink(e.to)}` : "");
+    case "join": return newsPlayer(e) + pos + newsRank(e) + (e.fr ? ` <small>von</small> ${newsTeamLink(e.fr)}` : "");
+    case "leave": return newsPlayer(e) + pos + newsRank(e) + (e.to ? ` <small>zu</small> ${newsTeamLink(e.to)}` : "");
     case "role": return `${newsPlayer(e)} <small>${esc(e.a || "ohne")} → ${esc(e.b || "ohne")}</small>`;
-    case "riot": return `${newsPlayer(e)} <small>jetzt ${esc(e.b)}</small>`;
-    case "peak": return `${newsPlayer(e)} <small>erstmals ${esc(e.b)}</small>`;
+    case "peak": return `${newsPlayer(e)} <span class="nwr"><img src="${RANK_ICON(e.tier)}" alt="">erstmals ${esc(e.b)}</span>`;
     case "moved": return `${esc(when(e.a))} → <b>${esc(when(e.b))}</b>`;
     case "score": return `${esc(e.a.join(":"))} → <b>${esc(e.b.join(":"))}</b> <small>nachträglich geändert</small>`;
     case "name": return `früher ${esc(e.a)}`;
@@ -3133,7 +3140,7 @@ function newsPeriod(e){
 function newsLines(items){
   return `<div class="nwl">${Object.entries(NEWS_K).map(([k, [label, sign, cls]]) => {
     const xs = items.filter(e => e.k === k);
-    return xs.length ? `<span class="nwk ${cls}"><b aria-hidden="true">${sign}</b>${label}</span><span class="nwv">${xs.map(newsText).join(", ")}</span>` : "";
+    return xs.length ? `<span class="nwk ${cls}"><b aria-hidden="true">${sign}</b>${label}</span>${k === "join" || k === "leave" ? `<span class="nwv ppl">${xs.map(e => `<span>${newsText(e)}</span>`).join("")}</span>` : `<span class="nwv">${xs.map(newsText).join(", ")}</span>`}` : "";
   }).join("")}</div>`;
 }
 const groupBy = (xs, f) => { const m = new Map(); xs.forEach(x => { const k = f(x); m.has(k) ? m.get(k).push(x) : m.set(k, [x]); }); return [...m.entries()]; };
@@ -3164,9 +3171,9 @@ function showNews(push = true){
 }
 function renderNews(){
   const past = !!league.season, all = newsAll(), scope = newsScope();
-  newsMarkSeen();
   const n = g => scope.filter(e => NEWS_K[e.k][3] === g).length;
   if(newsF.g && !n(newsF.g)) newsF.g = null;
+  if(newsF.g) newsDot(); else newsMarkSeen();   // was der Filter verbirgt, gilt nicht als gesehen
   const list = scope.filter(e => !newsF.g || NEWS_K[e.k][3] === newsF.g);
   const chip = (attr, v, on, label) => `<button class="hchip${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
   const gs = NEWS_G.filter(([g]) => n(g));
@@ -3176,7 +3183,7 @@ function renderNews(){
       <div class="nwh"><span>${newsTeamLink(id, e.l)}${e.m ? ` – ${newsTeamLink(e.op, e.l)}` : ""}</span>${all ? `<span class="sub">${esc(leagueInfo(e.l)?.name || "")}</span>` : ""}</div>${newsLines(items)}</div>`;
   };
   $("#detail").innerHTML = `${crumbs([{label: "News"}])}
-    <h2 class="ptitle">News ${tip(`Verglichen wird der Datenstand von OPL mit dem vorherigen: Kader einmal am Tag, Termine und Ergebnisse öfter. Das Datum sagt, wann eine Änderung aufgefallen ist.\n\nMeldungen bleiben ${NEWS?.days || 120} Tage stehen.`)}</h2>
+    <h2 class="ptitle">News ${tip(`Verglichen wird der Datenstand von OPL mit dem vorherigen: Kader einmal am Tag, Termine und Ergebnisse öfter. Das Datum sagt, wann eine Änderung aufgefallen ist.\n\nRang bei Zu- und Abgängen: aktueller Ranked-Rang. Wer kein Team mehr hat, wird nicht mehr aktualisiert, dann ist es der letzte bekannte.\n\nMeldungen bleiben ${NEWS?.days || 120} Tage stehen.`)}</h2>
     <div class="nwbar">${past ? "" : chip("data-all", "", !all, esc(league.name)) + chip("data-all", "1", all, "Alle Ligen")}
       ${gs.length > 1 ? `${past ? "" : '<span class="nwsep"></span>'}${gs.map(([g, l]) => chip("data-g", g, newsF.g === g, `${l} <small>${n(g)}</small>`)).join("")}` : ""}</div>
     ${list.length ? groupBy(list, newsPeriod).map(([d, xs]) => `<div class="hday">${esc(d)}</div>${groupBy(xs, e => e.m ? "m" + e.m : e.tm).map(([, ys]) => card(ys)).join("")}`).join("")
@@ -3190,7 +3197,7 @@ function renderNews(){
 }
 // Teamseite: Änderungen dieses Teams
 function teamNewsHtml(id){
-  const xs = (NEWS?.items || []).filter(e => NEWS_K[e.k] && (e.tm === String(id) || (e.m && e.op === String(id))));
+  const xs = (NEWS?.items || []).filter(e => NEWS_K[e.k] && (e.tm === String(id) || (e.m && e.op === String(id)) || e.tms?.includes(String(id))));
   if(!xs.length) return "";
   // Matches stehen aus Sicht von tm in der Datei: für das andere Team umdrehen
   const own = xs.map(e => e.m && e.op === String(id) ? {...e, tm: e.op, op: e.tm, ...(e.k === "score" ? {a: [...e.a].reverse(), b: [...e.b].reverse()} : {})} : e);
@@ -3206,7 +3213,7 @@ function setSideTab(v){
 function tabClick(v){
   if(v === "meta") return showMeta(true);
   if(v === "hist") return showHistory(true);
-  if(v === "news") return showNews(true);
+  if(v === "news"){ newsF.g = null; return showNews(true); }
   if(v === "ko"){
     const b = league?.brackets?.find(x => !x.empty) || league?.brackets?.[0];
     if(b) showBracket(b.event, true);

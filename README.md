@@ -7,9 +7,9 @@ Saison – mit Rängen aus Ranked und Rundendaten der Ligaspiele. Läuft als sta
 ## Was die Seite zeigt
 
 **Seitenleiste** (Reiter oben): **Tabelle** mit Zonen (Playoffs, Klassenerhalt, Relegation, Abstieg),
-Pfeilen gegenüber dem letzten Spieltag und Ø-Rang je Team (⚙ = Anzeige/Sortierung) · **Meta** · **K.-o.** ·
+Pfeilen gegenüber dem letzten Spieltag und Ø-Rang je Team (⚙ = Anzeige/Sortierung) · **Meta** · **K.-o.** · **News** (Kader-Änderungen, Verlegungen u. a.; roter Punkt = Neues seit dem letzten Besuch) ·
 **Verlauf** (alle gespielten Matches, neueste zuerst, Suche nach Team/Map/Spieler/Runde, ⚙ = Sortierung und
-kampflose Siege/Freilose ausblenden) · **News** (Kader-Änderungen, Verlegungen u. a.; roter Punkt = Neues seit dem letzten Besuch). Nach der Gruppenphase zeigt die Leiste **Endstand | Playoffs | Bilanz**
+kampflose Siege/Freilose ausblenden). Nach der Gruppenphase zeigt die Leiste **Endstand | Playoffs | Bilanz**
 (Status im Bracket, Saisonergebnis); zum Ansehen vorab: `?demo=playoffs` bzw. `?demo=ende`.
 
 | Seite | Inhalt |
@@ -70,7 +70,7 @@ die Runde gewinnt, jeweils mit Liga-Ø (`_eco_add`). Ohne Pistol-Runden und Verl
 ### News
 
 `export_news` in `build.py` vergleicht jeden Lauf mit dem Stand des vorigen (Cache-Schlüssel `news_snap`) und sammelt die Unterschiede in
-`data/news.json`: Zu- und Abgänge (Wechsel zwischen Teams verknüpft), Rollen, Riot-IDs, erstmals erreichte Peak-Ränge ab Diamond, Teamnamen,
+`data/news.json`: Zu- und Abgänge mit aktuellem (nach dem Abgang: letztem bekannten) Rang (Wechsel zwischen Teams verknüpft), Rollen, erstmals erreichtes Immortal oder Radiant, Teamnamen,
 neue/ausgeschiedene Teams, verlegte Matches und nachträglich geänderte Ergebnisse (nur Matches ohne Map-Daten, z. B. kampflose; gespielte lädt der Crawler nicht erneut). Meldungen bleiben 120 Tage (`NEWS_DAYS`).
 Eine leere Kaderseite gilt als Störung, nicht als Abgang. Der Rückblick bis zum 18.11.2026 stammt aus `config/news_seed.json`
 (ältere Kaderstände nur als OPL-Nummern) und wird nur beim allerersten Lauf gelesen; dort ist nur der Zeitraum bekannt.
