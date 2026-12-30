@@ -1435,7 +1435,7 @@ function demoBrackets(){
       const [t1, t2] = slots[x.id];
       if(!t1 || !t2) continue;
       const bye = t1.bye || t2.bye;
-      if(!bye && x.key > cut) continue;
+      if(x.q || (!bye && x.key > cut)) continue;
       const sc = t => t.bye ? 999 : (str[t.id] ?? 50) + hash(x.id + t.id) % 9;
       const [w, l] = sc(t1) <= sc(t2) ? [t1, t2] : [t2, t1];
       res[x.id] = {w, l, ls: bye ? null : hash(x.id) % 2};
@@ -1464,11 +1464,11 @@ function demoBrackets(){
       }
     }
     const rounds = b.rounds.map(r => ({...r, matches: r.matches.map(x => {
-      const rr = res[x.id], tt = slots[x.id];
+      const rr = res[x.id], tt = slots[x.id], done = rr || (x.q && tt.every(Boolean));   // Q-Match: beide qualifiziert, wird nicht gespielt
       const team = t => !t ? {id: "0", name: "TBD", cls: "", score: ""}
-        : {id: t.id, name: t.name, logo: t.logo, cls: rr ? (rr.w === t ? "winner" : "loser") : "", score: rr ? (rr.ls == null ? (rr.w === t ? "W" : "-") : rr.w === t ? 2 : rr.ls) : ""};
-      return {id: x.id, pos: x.pos, title: x.title, winner: x.winner, loser: x.loser, teams: tt.map(team), maps: [], format: "BO3",
-        state: rr ? "closed" : "open", start: day((r.key - cut) * 2 + (rr ? 0 : 1))};
+        : {id: t.id, name: t.name, logo: t.logo, cls: rr ? (rr.w === t ? "winner" : "loser") : "", score: rr ? (rr.ls == null ? (rr.w === t ? "W" : "-") : rr.w === t ? (x.fmt === "BO5" ? 3 : 2) : rr.ls) : x.q ? "Q" : ""};
+      return {id: x.id, pos: x.pos, title: x.title, winner: x.winner, loser: x.loser, teams: tt.map(team), maps: [], format: x.fmt || "BO3", q: x.q,
+        state: done ? "closed" : "open", start: day(done ? Math.min(0, (r.key - cut) * 2) : (r.key - cut) * 2 + 1)};
     })}));
     return {...b, template: false, demo: true, rounds, _qual: [...qual], _multi: multi};
   });
@@ -1484,7 +1484,7 @@ function demoBracketPaths(){
       const x = mine[mine.length - 1], me = x.teams.find(t => t.id === tid), opp = x.teams.find(t => t.id !== tid);
       const o = opp && opp.id !== "0" && Number(opp.id) >= 0 ? opp : null;
       const p = {label: b.label, event: b.event, round: x.title, match: x.id, opp: o?.name, opp_id: o?.id};
-      if(b._qual.includes(tid)) p.state = "qualified";
+      if(b._qual.includes(tid) || x.q) p.state = "qualified";
       else if(x.state !== "closed"){ p.state = "next"; p.start = x.start; }
       else p.state = me.cls === "winner" ? (b._multi ? "qualified" : "champion") : "out";
       (out[tid] ||= []).push(p);
@@ -2882,7 +2882,7 @@ function roundName(t, short = false){
 function templateCard(x, multi){
   const rows = x.slots.map(sl => {
     if(sl.bye) return `<div class="bt"><span class="blogo"></span><span class="bn sub">Freilos</span><span class="bs"></span></div>`;
-    if(sl.from) return `<div class="bt"><span class="blogo"></span><span class="bn sub">${esc(sl.from)} ${esc(roundName(sl.round))}</span><span class="bs"></span></div>`;
+    if(sl.from) return `<div class="bt"><span class="blogo"></span><span class="bn sub">${esc(sl.from)} ${esc(roundName(sl.round))}</span><span class="bs">${x.q ? '<span class="bq" title="qualifiziert">Q</span>' : ""}</span></div>`;
     if(!sl.seed) return `<div class="bt"><span class="blogo"></span><span class="bn sub">offen</span><span class="bs"></span></div>`;
     const sd = sl.seed, lbl = (multi ? `${sd.n}. Liga ` : "") + (sd.group ? `${sd.group}${sd.rank}` : `Platz ${sd.rank}`);
     const t = sl.team;
@@ -2890,7 +2890,7 @@ function templateCard(x, multi){
       ${t?.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : '<span class="blogo"></span>'}
       <span class="bn">${t ? teamLink(t.id, t.name) : '<span class="sub">offen</span>'}</span><span class="seed">${esc(lbl)}</span></div>`;
   }).join("");
-  return `<div class="bcard tpl">${rows}</div>`;
+  return `<div class="bcard tpl"${x.q ? ' title="Beide Teams sind qualifiziert, das Match wird nicht gespielt"' : ""}>${rows}</div>`;
 }
 function bracketCard(x){
   const inLeague = id => league.teams.some(t => t.id === id);
@@ -3027,7 +3027,9 @@ function renderBracket(b){
   const unreachable = x => !b.template && x.teams?.length && x.teams.every(t => String(t.score) === "N") && !(x.maps || []).length;
   const side = pos => b.rounds.map(r => ({key: r.key, title: r.titles[pos] || "", ms: r.matches.filter(x => x.pos === pos && !unreachable(x))})).filter(c => c.ms.length);
   const multi = (b.digits || []).length > 1;
-  const col = c => `<div class="bcol"><div class="bct" title="${esc(c.title)}">${esc(roundName(c.title, true))}</div><div class="bcms">${c.ms.map(x => b.template ? templateCard(x, multi) : bracketCard(x)).join("")}</div></div>`;
+  // Vorschau: Format (BO3/BO5) bzw. „qualifiziert“ einmal in der Spaltenüberschrift
+  const fmtOf = c => !b.template ? "" : c.ms.every(x => x.q) ? " · qualifiziert" : c.ms[0].fmt && c.ms.every(x => x.fmt === c.ms[0].fmt) ? " · " + c.ms[0].fmt : "";
+  const col = c => `<div class="bcol"><div class="bct" title="${esc(c.title)}">${esc(roundName(c.title, true) + fmtOf(c))}</div><div class="bcms">${c.ms.map(x => b.template ? templateCard(x, multi) : bracketCard(x)).join("")}</div></div>`;
   const ub = side(0), lb = side(1);
   // Lower Bracket zeitlich unter das Upper Bracket rücken: so viele Leerspalten, wie UB-Runden vor der ersten LB-Runde liegen
   const lbStart = lb.length ? lb[0].key : 0;
@@ -3042,7 +3044,7 @@ function renderBracket(b){
     ${tabs}
     <h2 class="ptitle">${esc(b.label)}${b.template ? ' <span class="tplbadge">Vorschau</span>' : b.demo ? ' <span class="tplbadge">Demo</span>' : ""}<a class="olink" href="${esc(b.url)}" target="_blank" rel="noopener" title="${b.template ? "Vorlage aus der Vorsaison auf OPL" : "Auf OPL ansehen"}">OPL ↗</a></h2>
     ${b.demo ? `<p class="tplnote">Erfundene Belegung und Ergebnisse (Demo-Modus): Startplätze nach aktueller Tabelle, Aufbau wie in der ${esc(b.source)}.</p>` : ""}
-    ${b.template ? `<p class="tplnote">Prognose nach aktueller Tabelle, Aufbau wie in der ${esc(b.source)}. Wird ersetzt, sobald OPL das Event anlegt.</p>` : ""}
+    ${b.template ? `<p class="tplnote">Prognose nach aktueller Tabelle, Aufbau wie in der ${esc(b.source)}. Bei Punktgleichheit zählt der direkte Vergleich (Regelwerk), der Startplatz kann daher vom Tabellenplatz abweichen. Wird ersetzt, sobald OPL das Event anlegt.</p>` : ""}
     ${b.empty ? `<div class="bempty"><div class="bei">🚫</div><div><b>${esc(b.note || "Noch nicht ausgelost.")}</b>
       <div class="sub">Auf OPL angelegt, aber ohne Auslosung und Matches.</div></div></div>` : ""}
     <div class="bwrap">

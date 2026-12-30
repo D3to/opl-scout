@@ -206,13 +206,79 @@ def _liga_digits(slug):
     return sorted(set("".join(re.findall(r"([\d\-]+)Liga", tail) + re.findall(r"Liga(\d)", tail)).replace("-", "")))
 
 
+TPL_KEY = "bracket_templates:2"   # Zähler erhöhen, wenn sich der Aufbau der Vorlage ändert
+FF_ROUNDS = 10   # so viele Runden Differenz trägt OPL für ein kampfloses Spiel in die Tabelle ein
+
+
+def rule_ranks(teams, matches):
+    """Platz je Team in den Gruppen der 1./2. Liga nach Regelwerk § 2.3.2 (9): bei Punktgleichheit Maps im direkten
+    Vergleich, Runden im direkten Vergleich, Rundendifferenz gesamt. OPL sortiert Gleichstände ab drei Teams anders,
+    gesetzt wird in den K.-o.-Runden aber nach Regelwerk (geprüft an 24/25 bis Sommer 2026). 3. Liga: OPL-Platz."""
+    out, ties = {t["id"]: _int(t["rank"]) for t in teams}, {}
+    for t in teams:
+        if t.get("group") and "points" in (t.get("stats") or {}):
+            ties.setdefault((t["group"], _int(t["stats"]["points"])), []).append(t)
+    for tied in ties.values():
+        if len(tied) < 3:
+            continue
+        maps, rounds = {t["id"]: 0 for t in tied}, {t["id"]: 0 for t in tied}
+        for m in matches:
+            a, b = m["t1"]["id"], m["t2"]["id"]
+            if a not in maps or b not in maps:
+                continue
+            if m.get("maps"):
+                for x in m["maps"]:
+                    maps[a if x["s1"] > x["s2"] else b] += 1
+                    rounds[a] += x["s1"] - x["s2"]
+                    rounds[b] += x["s2"] - x["s1"]
+            else:
+                w = next((i for i, r in enumerate(m.get("result") or []) if r.get("winner")), None)
+                if w is not None:
+                    maps[(a, b)[w]] += 2
+                    rounds[(a, b)[w]] += FF_ROUNDS
+                    rounds[(a, b)[1 - w]] -= FF_ROUNDS
+        ranks = sorted(out[t["id"]] for t in tied)
+        order = sorted(tied, key=lambda t: (-maps[t["id"]], -rounds[t["id"]], -_int(t["stats"].get("round dif")), out[t["id"]]))
+        for r, t in zip(ranks, order):
+            out[t["id"]] = r
+    return out
+
+
+def template_rounds(rounds):
+    """Aus dem gespielten Bracket der Vorsaison die Vorlage machen: nie gespielte Matches hinter der Qualifikation weg,
+    Setzrunden (komplett kampflos) und Freilose auflösen – der Startplatz rückt dorthin, wo das Team wirklich beginnt."""
+    ms = [x for r in rounds for x in r["matches"]]
+    drop = {x["id"] for x in ms if all(v == "N" for v in x["sc"])}
+    first = rounds[0]["matches"] if rounds else []
+    seeding = {x["id"] for x in first} if first and all(set(x["sc"]) <= {"W", "L"} for x in first) else set()
+    for x in ms:
+        if x["id"] in drop:
+            continue
+        byes = [i for i, sl in enumerate(x["slots"]) if sl.get("bye")]
+        if len(x["slots"]) != 2 or not (byes or x["id"] in seeding):
+            continue
+        w = 1 - byes[0] if byes else x["win"]
+        for y in ms:
+            y["slots"] = [x["slots"][w if sl["from"] == "Sieger" else 1 - w] if sl.get("src") == x["id"] else sl for sl in y["slots"]]
+        drop.add(x["id"])
+    out = []
+    for r in rounds:
+        keep = [{"id": x["id"], "pos": x["pos"], "title": x["title"], "fmt": x["fmt"],
+                 "slots": [{k: v for k, v in sl.items() if k != "src"} for sl in x["slots"]],
+                 "winner": [v for v in x["winner"] if v not in drop], "loser": [v for v in x["loser"] if v not in drop],
+                 **({"q": 1} if all(v == "Q" for v in x["sc"]) else {})} for x in r["matches"] if x["id"] not in drop]
+        if keep:
+            out.append({"key": len(out), "titles": r["titles"], "matches": keep})
+    return out
+
+
 def build_templates(cfg):
     """Leere Playoff-/Relegations-Brackets als Vorschau: Struktur aus der Vorsaison (config `bracket_template`),
     Startplätze als Tabellenplätze der Vorsaison (z. B. „1. Liga A3“). Wird wöchentlich neu gebaut."""
     url = cfg.get("bracket_template")
     if not url:
         return
-    if core.cache.get("bracket_templates", 7 * 24) is not None:
+    if core.cache.get(TPL_KEY, 7 * 24) is not None:
         return
     events = _all_menu_events(url.replace("/course", "/standing"))
     # Tabellen der Vorsaison → Startplatz jedes Teams
@@ -230,13 +296,19 @@ def build_templates(cfg):
         if st_url in done:
             continue
         done.add(st_url)
-        try:
+        try:   # bei Lesefehlern abbrechen: lieber nächstes Mal neu bauen als eine Woche lang falsche Plätze zeigen
             st = core.opl_standings(st_url)
         except Exception as ex:
             log(f"  Vorlage: Tabelle {e['label']} nicht lesbar: {ex}")
-            continue
+            return
+        try:
+            course = core.opl_course(st_url.replace("/standing/overview", "/standing"))
+            ranks = rule_ranks(st["teams"], [core.opl_match(mid) for mid in course["matches"]] if n != "3" else [])
+        except Exception as ex:
+            log(f"  Vorlage: Matches {e['label']} nicht lesbar: {ex}")
+            return
         for t in st["teams"]:
-            seeds[t["id"]] = {"n": n, "group": t.get("group") or "", "rank": _int(t["rank"])}
+            seeds[t["id"]] = {"n": n, "group": t.get("group") or "", "rank": ranks[t["id"]]}
     out = []
     for e in events:
         if not re.search(r"Playoff|Relegation", e["slug"], re.I):
@@ -251,25 +323,33 @@ def build_templates(cfg):
             for x in r["matches"]:
                 slots = []
                 for t in x["teams"]:
-                    src = next((idx[v] for v in x["before"] if v in idx and any(tt["id"] == t["id"] for tt in idx[v][1]["teams"])), None)
+                    used = {sl.get("src") for sl in slots}
+                    src = next((idx[v] for v in x["before"] if v in idx and v not in used
+                                and any(tt["id"] == t["id"] for tt in idx[v][1]["teams"])), None)
                     if src:
                         pr, px = src
-                        slots.append({"from": "Verlierer" if x["id"] in px["loser"] else "Sieger", "round": _bracket_title(pr, px)})
+                        slots.append({"from": "Verlierer" if x["id"] in px["loser"] else "Sieger", "round": _bracket_title(pr, px), "src": px["id"]})
                     elif str(t["id"]).startswith("-"):
                         slots.append({"bye": True})          # Freilos / Default Win
                     elif t["id"] in seeds:
                         slots.append({"seed": seeds[t["id"]]})
                     else:
                         slots.append({})
+                try:
+                    fmt = re.search(r"BO\d", core.opl_match(x["id"]).get("format") or "")
+                except Exception:   # nur die Anzeige BO3/BO5 fehlt dann
+                    fmt = None
                 ms.append({"id": x["id"], "pos": x["pos"], "slots": slots, "winner": x["winner"], "loser": x["loser"],
-                           "title": _bracket_title(r, x)})
+                           "title": _bracket_title(r, x), "fmt": fmt.group(0) if fmt else "",
+                           "sc": [str(t.get("score")) for t in x["teams"]],
+                           "win": next((i for i, t in enumerate(x["teams"]) if str(t.get("score")) == "W"), 0)})
             rounds.append({"key": r["key"], "titles": r["titles"], "matches": ms})
         label = b["title"].replace(" | OPL", "").split(" - ")[-1].strip().replace("\\/", "/")
         season = re.search(r"(Sommer|Winter)season \d{4}(?:/\d{2})?", b["title"])
         out.append({"label": label, "stage": e["slug"].split("-", 1)[-1], "digits": _liga_digits(e["slug"]),
-                    "source": season.group(0) if season else "Vorsaison", "url": e["url"], "rounds": rounds})
+                    "source": season.group(0) if season else "Vorsaison", "url": e["url"], "rounds": template_rounds(rounds)})
         log(f"  Vorlage {label}: {sum(len(r['matches']) for r in rounds)} Matches")
-    core.cache.set("bracket_templates", out)
+    core.cache.set(TPL_KEY, out)
 
 
 def crawl_matches(lg, refresh_course=True):
@@ -2377,12 +2457,13 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
         league_brackets[lg["id"]] = lst
     all_brackets = [x for lst in league_brackets.values() for x in lst]
     # Vorschau-Brackets (Vorlage aus der Vorsaison), solange OPL das Event noch nicht angelegt hat
-    templates = core.cache.peek("bracket_templates") or []
+    templates = core.cache.peek(TPL_KEY) or []
     cur_seed = {}   # (Liga-Nr., Gruppe, Platz) → Team nach aktuellem Tabellenstand
     for lg in leagues:
         st = core.cache.peek("standing:" + lg["url"])
+        ranks = rule_ranks((st or {}).get("teams", []), league_matches.get(lg["id"], []))
         for t in (st or {}).get("teams", []):
-            cur_seed[(league_number(lg), t.get("group") or "", _int(t["rank"]))] = {"id": t["id"], "name": t["name"], "logo": t.get("logo")}
+            cur_seed[(league_number(lg), t.get("group") or "", ranks[t["id"]])] = {"id": t["id"], "name": t["name"], "logo": t.get("logo")}
     def template_for(lg):
         n, real = league_number(lg), {d.get("stage") for d, _ in league_brackets.get(lg["id"], [])}
         out = []
