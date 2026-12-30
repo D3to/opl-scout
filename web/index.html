@@ -425,7 +425,7 @@
   .formleg .ln.trend{border-color:var(--acc);border-top-width:3px} .formleg .ln.own{border-color:var(--warn);border-top-style:dashed} .formleg .ln.lg{border-color:var(--mut);border-top-style:dotted}
   .agic{width:22px;height:22px;border-radius:50%;vertical-align:middle;background:var(--panel2)}
   .sidetabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
-  .sidetabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mut);padding:9px 4px;font-weight:600;font-size:13px;white-space:nowrap;min-width:0}
+  .sidetabs button{flex:1 1 auto;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mut);padding:9px 4px;font-weight:600;font-size:13px;white-space:nowrap;min-width:0}
   .sidetabs button:hover{color:var(--txt)}
   .sidetabs button.on{color:var(--txt);border-bottom-color:var(--acc)}
   .sidetabs button:disabled{opacity:.4;cursor:default}
@@ -1038,6 +1038,16 @@
   .dlg input{width:100%;margin:6px 0 10px}
   .dlg p{color:var(--mut);font-size:13px;margin:6px 0}
   .dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+  /* News */
+  .newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:4px;vertical-align:2px} .newdot[hidden]{display:none}
+  .nwbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;align-items:center} .nwbar .nwsep{width:1px;height:18px;background:var(--line);margin:0 4px}
+  .nwcard{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:6px}
+  .nwcard>img,.nwcard>.nwph{width:28px;height:28px;border-radius:4px;object-fit:contain;grid-row:1/span 2}
+  .nwh{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;font-weight:600} .nwh a{color:inherit;text-decoration:none} .nwh a:hover{text-decoration:underline}
+  .nwl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:3px 8px;font-size:13px;line-height:1.5;margin-top:2px}
+  .nwk{color:var(--mut);white-space:nowrap} .nwk b{display:inline-block;width:1.5em;font-weight:700} .nwk.in b{color:var(--good)} .nwk.out b{color:var(--bad)}
+  .nwv{overflow-wrap:anywhere} .nwv a{color:inherit;text-decoration-color:var(--mut);text-underline-offset:2px} .nwv small{color:var(--mut);font-size:12px}
+  .tnews .nwp{font-size:12px;color:var(--mut);margin:8px 0 0} .tnews .nwp:first-child{margin-top:0}
 </style>
 <script>
   // Theme vor dem ersten Rendern setzen (kein Aufblitzen): gespeicherte Wahl, sonst System
@@ -1072,6 +1082,7 @@
       <button data-v="meta" role="tab" title="Liga-weite Auswertung: Maps, Agents, Comps, Bestenliste">Meta</button>
       <button data-v="ko" role="tab" title="K.-o.-Runden: Wildcard, Playoffs, Relegation">K.-o.<span class="kost" id="kost"></span></button>
       <button data-v="hist" role="tab" title="Alle gespielten Matches der Liga, neueste zuerst, mit Suche">Verlauf</button>
+      <button data-v="news" role="tab" title="Kader-Änderungen, Verlegungen und andere Neuigkeiten">News<i class="newdot" id="newsdot" hidden></i></button>
       <button id="toolsbtn" class="sidegear" title="Anzeige und Sortierung der Tabelle" aria-label="Anzeige und Sortierung" aria-expanded="false" aria-controls="sidetools"><i class="ic ic-gear"></i></button>
     </div>
     <div class="sidetools" id="sidetools">
@@ -1100,7 +1111,7 @@
       siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
     <h4>Gespeichert in deinem Browser</h4>
     <p>Nur Einstellungen, die du selbst wählst, im lokalen Speicher (localStorage), nie an uns gesendet:</p>
-    <ul><li>Design, gewählte Liga, Breite der Seitenleiste, Filter und Ansichten</li><li>Mein Team / Mein Spieler</li><li>falls du dich für manuelle Updates anmeldest: GitHub-Token bzw. HenrikDev-Key</li></ul>
+    <ul><li>Design, gewählte Liga, Breite der Seitenleiste, Filter und Ansichten, zuletzt gesehene News</li><li>Mein Team / Mein Spieler</li><li>falls du dich für manuelle Updates anmeldest: GitHub-Token bzw. HenrikDev-Key</li></ul>
     <h4>Daten an Dritte</h4>
     <p>Nur wenn du es auslöst: Ein eigener HenrikDev-Key wird an api.henrikdev.xyz gesendet, ein Admin-Token an api.github.com.
       Links zu OPL, tracker.gg und YouTube öffnen erst beim Klick die jeweilige Seite.</p>
@@ -1236,6 +1247,8 @@ async function loadMeta(){
   if(!CITIES) CITIES = await getJSON("cities.json?t=" + meta.generated).catch(() => ({}));
   if(!BANS) BANS = ((await getJSON("bans.json?t=" + meta.generated).catch(() => ({}))).bans || []);
   STR = await getJSON("data/strength.json?t=" + meta.generated).catch(() => null);
+  NEWS = await getJSON("data/news.json?t=" + meta.generated).catch(() => null);
+  newsDot();
   SIDX = null;
   const next = new Date(); next.setMinutes(meta.schedule_minute ?? 17, 0, 0);
   if(next <= new Date()) next.setHours(next.getHours() + 1);
@@ -1293,7 +1306,7 @@ async function openLeague(id, keepTeam=false){
   if(!keepTeam){
     $("#teamlist").innerHTML = '<div class="empty"><span class="spin"></span> Lade Standings…</div>';
     $("#detail").innerHTML = '<div class="empty">← Team anklicken, um Spieler und Stats zu sehen</div>';
-    curTeam = null; metaShown = false; setSideTab("table");
+    curTeam = null; metaShown = false; newsShown = false; setSideTab("table");
     showDetail(false, true);
   }
   try{
@@ -1310,8 +1323,20 @@ async function openLeague(id, keepTeam=false){
   renderTeams();
   updateAdminUI();
   updateKoStatus();
+  newsDot();
   if(keepTeam && curTeam) loadTeam(curTeam, true);
+  else if(keepTeam && !metaShown && await keepView()) return;
   else if(metaShown || !curTeam) showMeta(false);   // Desktop: Liga-Meta als Startansicht
+}
+
+// Neue Daten im Hintergrund: Ansicht ohne Team (News, Verlauf, K.-o., Map, Agent, Demografie) samt Scrollposition behalten
+async function keepView(){
+  const r = parseRoute(), d = $("#detail");
+  if(r.l !== league.id || r.t || !(r.news || r.hist || r.br || r.map || r.ag || r.demo)) return false;
+  const y = d.scrollTop, w = window.scrollY;
+  await applyRoute(r);
+  d.scrollTop = y; if(isMobile()) window.scrollTo(0, w);
+  return true;
 }
 
 // ------------------------------------------------------------------ Seitenleiste
@@ -1677,7 +1702,7 @@ function avgIcon(sm){
 // ------------------------------------------------------------------ Teamansicht
 async function loadTeam(id, silent=false){
   const my = ++current;
-  curTeam = id; lastTeam = id; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = false; setSideTab("table");
+  curTeam = id; lastTeam = id; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = false; newsShown = false; setSideTab("table");
   if(!silent) setUrl({l: league.id, t: id});
   const meta_t = league.teams.find(t => t.id === id);
   if(!silent) $("#detail").innerHTML = `<div class="empty"><span class="spin"></span> Lade ${esc(meta_t?.name || "")}…</div>`;
@@ -1852,6 +1877,7 @@ function renderTeam(team, mt){
     </tr></thead><tbody>${rows}</tbody></table></div>
     ${showRoles ? `<div class="rolelegend">${[["op", "Operator-Spieler"], ["odin", "Odin-Spieler"], ["entry", "Entry-Fragger"], ["plant", "Haupt-Planter", "planter"], ["deaths", "Meiste Tode/Map"]]
       .filter(([k, , rk]) => roles[rk || k]).map(([k, l]) => `<span><i class="ric ric-${k}"></i>${l}</span>`).join("")}</div>` : ""}
+    ${past ? "" : teamNewsHtml(full.id)}
     ${mapPoolHtml(team.opl)}
     ${playstyleHtml(team.opl)}
     ${economyHtml(team.opl)}
@@ -2133,12 +2159,12 @@ function rolesCompact(T){
 let routing = false;   // während eine URL angewendet wird, keine neuen History-Einträge
 function parseRoute(){
   const q = new URLSearchParams(location.hash.slice(1));
-  return {l: q.get("l"), t: q.get("t"), vs: q.get("vs"), m: q.get("m"), p: q.get("p"), map: q.get("map"), br: q.get("br"), ag: q.get("ag"), mt: q.get("mt"), hist: q.has("hist"), meta: q.has("meta"), demo: q.has("demo")};
+  return {l: q.get("l"), t: q.get("t"), vs: q.get("vs"), m: q.get("m"), p: q.get("p"), map: q.get("map"), br: q.get("br"), ag: q.get("ag"), mt: q.get("mt"), hist: q.has("hist"), meta: q.has("meta"), demo: q.has("demo"), news: q.has("news")};
 }
 function hashOf(r){
   if(!r.l) return "";
   return "#l=" + encodeURIComponent(r.l) + (r.t ? "&t=" + encodeURIComponent(r.t) : "") + (r.vs ? "&vs=" + encodeURIComponent(r.vs) : "")
-    + (r.vs && r.m ? "&m=" + encodeURIComponent(r.m) : "") + (r.t && r.p && !r.vs ? "&p=" + encodeURIComponent(r.p) : "") + (r.t && r.mt && !r.p && !r.vs ? "&mt=" + encodeURIComponent(r.mt) : "") + (r.br && !r.t ? "&br=" + encodeURIComponent(r.br) : r.map && !r.t ? "&map=" + encodeURIComponent(r.map) : r.ag && !r.t ? "&ag=" + encodeURIComponent(r.ag) : r.hist && !r.t ? "&hist" : r.demo && !r.t ? "&demo" : r.meta && !r.t ? "&meta" : "");
+    + (r.vs && r.m ? "&m=" + encodeURIComponent(r.m) : "") + (r.t && r.p && !r.vs ? "&p=" + encodeURIComponent(r.p) : "") + (r.t && r.mt && !r.p && !r.vs ? "&mt=" + encodeURIComponent(r.mt) : "") + (r.br && !r.t ? "&br=" + encodeURIComponent(r.br) : r.map && !r.t ? "&map=" + encodeURIComponent(r.map) : r.ag && !r.t ? "&ag=" + encodeURIComponent(r.ag) : r.hist && !r.t ? "&hist" : r.demo && !r.t ? "&demo" : r.news && !r.t ? "&news" : r.meta && !r.t ? "&meta" : "");
 }
 function setUrl(r, push = true){
   if(routing) return;
@@ -2177,6 +2203,9 @@ async function applyRoute(r){
     }else if(r.hist){
       showHistory(false);
       showDetail(true, true);
+    }else if(r.news){
+      showNews(false);
+      showDetail(true, true);
     }else if(r.demo){
       await showDemo(false);
       showDetail(true, true);
@@ -2196,7 +2225,7 @@ async function applyRoute(r){
   }finally{ routing = false; }
   // ungültige Teile der URL (z. B. Team nicht in der Liga) bereinigen
   const want = hashOf({l: league?.id, t: curTeam, vs: r.t === curTeam ? r.vs : null, m: r.m, p: r.t === curTeam ? r.p : null, mt: r.t === curTeam ? r.mt : null, meta: metaShown && r.meta,
-                       map: !curTeam && mapShown ? mapShown : null, br: !curTeam && brShown ? brShown : null, ag: !curTeam && agShown ? agShown : null, hist: !curTeam && histShown, demo: !curTeam && demoShown});
+                       map: !curTeam && mapShown ? mapShown : null, br: !curTeam && brShown ? brShown : null, ag: !curTeam && agShown ? agShown : null, hist: !curTeam && histShown, demo: !curTeam && demoShown, news: !curTeam && newsShown});
   if(location.hash && want !== location.hash && !(r.t && r.t === curTeam)) history.replaceState(null, "", want || location.pathname);
 }
 const shareBtn = () => `<button class="ghost tiny sharebtn" title="Link zu dieser Ansicht kopieren – z. B. für Discord" aria-label="Link kopieren"><i class="ic ic-link"></i></button>`;
@@ -2237,7 +2266,7 @@ async function openPlayerById(tid, key){
 }
 function openPlayer(team, mt, key){
   ++current;
-  curTeam = String(team.id); metaShown = false; setSideTab("table");
+  curTeam = String(team.id); metaShown = false; newsShown = false; setSideTab("table");
   document.querySelectorAll("tr.team").forEach(x => x.classList.toggle("sel", x.dataset.id === curTeam));
   setUrl({l: league.id, t: curTeam, p: key});
   renderPlayer(team, mt, key);
@@ -2654,7 +2683,7 @@ document.addEventListener("click", e => {
   if(el && league?.overview?.maps?.[el.dataset.map]){ e.preventDefault(); showMap(el.dataset.map, true); }
 });
 function showMap(mp, push = true){
-  ++current; curTeam = null; metaShown = false; mapShown = mp; mapPlMin = null; brShown = null; agShown = null; histShown = false; demoShown = false;
+  ++current; curTeam = null; metaShown = false; mapShown = mp; mapPlMin = null; brShown = null; agShown = null; histShown = false; demoShown = false; newsShown = false;
   document.querySelectorAll("tr.team.sel").forEach(x => x.classList.remove("sel"));
   setSideTab("meta");
   if(push) setUrl({l: league.id, map: mp});
@@ -2830,7 +2859,7 @@ let brShown = null;
 function showBracket(ev, push = true){
   const b = (league.brackets || []).find(x => x.event === ev) || league.brackets?.[0];
   if(!b) return;
-  ++current; curTeam = null; metaShown = false; mapShown = null; brShown = b.event; agShown = null; histShown = false; demoShown = false;
+  ++current; curTeam = null; metaShown = false; mapShown = null; brShown = b.event; agShown = null; histShown = false; demoShown = false; newsShown = false;
   document.querySelectorAll("tr.team.sel").forEach(x => x.classList.remove("sel"));
   setSideTab("ko");
   if(push) setUrl({l: league.id, br: b.event});
@@ -3066,6 +3095,109 @@ function bracketPathHtml(T){
   }).join("")}</div>`;
 }
 
+// ================================================================== News: Änderungen zwischen zwei Datenständen
+// data/news.json (build.py, export_news): {days, teams: {id: [Name, Logo, Liga]}, items: [{k, tm, l, t, t0, …}]}
+// t = festgestellt, t0 = letzter Datenstand davor. Liegt mehr als ein Tag dazwischen, steht der Zeitraum dabei.
+let NEWS = null, newsF = {all: !!store.get("newsAll"), g: null};
+// Art → [Beschriftung, Zeichen, Klasse, Filtergruppe]
+const NEWS_K = {join: ["Zugang", "+", "in", "roster"], leave: ["Abgang", "−", "out", "roster"], role: ["Rolle", "↔", "", "roster"], riot: ["Riot-ID", "@", "", "roster"],
+  peak: ["Peak", "↑", "in", "rank"], moved: ["Verlegt", "→", "", "match"], score: ["Ergebnis", "✎", "", "match"],
+  name: ["Name", "✎", "", "team"], in: ["Neu", "+", "in", "team"], out: ["Raus", "−", "out", "team"]};
+const NEWS_G = [["roster", "Kader"], ["match", "Matches"], ["team", "Teams"], ["rank", "Ränge"]];
+const newsTeam = id => NEWS.teams[id]?.[0] || "?";
+const newsLid = (id, l) => meta.team_league?.[id] || l;
+const newsTeamLink = (id, l) => meta.team_league?.[id] ? `<a href="${esc(hashOf({l: newsLid(id, l), t: id}))}">${esc(newsTeam(id))}</a>` : esc(newsTeam(id));
+const newsPlayer = e => e.c ? `<a href="${esc(hashOf({l: newsLid(e.tm, e.l), t: e.tm, p: e.n.toLowerCase()}))}">${esc(e.n)}</a>` : esc(e.n);
+function newsText(e){
+  const pos = e.p && e.p !== "Player" ? ` <small>${esc(e.p)}</small>` : "";
+  const when = t => new Date(t * 1000).toLocaleString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  switch(e.k){
+    case "join": return newsPlayer(e) + pos + (e.fr ? ` <small>von</small> ${newsTeamLink(e.fr)}` : "");
+    case "leave": return newsPlayer(e) + pos + (e.to ? ` <small>zu</small> ${newsTeamLink(e.to)}` : "");
+    case "role": return `${newsPlayer(e)} <small>${esc(e.a || "ohne")} → ${esc(e.b || "ohne")}</small>`;
+    case "riot": return `${newsPlayer(e)} <small>jetzt ${esc(e.b)}</small>`;
+    case "peak": return `${newsPlayer(e)} <small>erstmals ${esc(e.b)}</small>`;
+    case "moved": return `${esc(when(e.a))} → <b>${esc(when(e.b))}</b>`;
+    case "score": return `${esc(e.a.join(":"))} → <b>${esc(e.b.join(":"))}</b> <small>nachträglich geändert</small>`;
+    case "name": return `früher ${esc(e.a)}`;
+    case "in": return "neu in der Liga";
+    case "out": return "nicht mehr in der Liga";
+  }
+  return "";
+}
+function newsPeriod(e){
+  const d = (t, o) => new Date(t * 1000).toLocaleDateString("de-DE", o), full = {day: "2-digit", month: "2-digit", year: "numeric"};
+  return e.t - e.t0 > 36 * 3600 ? `zwischen ${d(e.t0, {day: "2-digit", month: "2-digit"})} und ${d(e.t, full)}` : d(e.t, {weekday: "long", ...full});
+}
+// Zeilen je Art, mehrere Personen derselben Art in einer Zeile
+function newsLines(items){
+  return `<div class="nwl">${Object.entries(NEWS_K).map(([k, [label, sign, cls]]) => {
+    const xs = items.filter(e => e.k === k);
+    return xs.length ? `<span class="nwk ${cls}"><b aria-hidden="true">${sign}</b>${label}</span><span class="nwv">${xs.map(newsText).join(", ")}</span>` : "";
+  }).join("")}</div>`;
+}
+const groupBy = (xs, f) => { const m = new Map(); xs.forEach(x => { const k = f(x); m.has(k) ? m.get(k).push(x) : m.set(k, [x]); }); return [...m.entries()]; };
+// Punkt am Reiter: nur Meldungen, die der Reiter für diese Liga auch zeigt. Gemerkt wird je Liga der neueste gesehene Stand.
+const newsAll = () => newsF.all || !!league?.season;   // Archiv-Liga: es gibt nur Meldungen der laufenden Season
+const newsScope = () => (NEWS?.items || []).filter(e => NEWS_K[e.k] && (newsAll() || e.l === league?.id || e.l2 === league?.id));
+const newsSeen = () => { const s = store.get("newsSeen"); return s && typeof s === "object" ? s : {}; };
+function newsDot(){
+  const seen = newsSeen(), dflt = Date.now() / 1000 - 3 * 86400;
+  $("#newsdot").hidden = !newsScope().some(e => e.t > (seen[e.l] || dflt) && !(e.l2 && e.t <= (seen[e.l2] || dflt)));
+}
+function newsMarkSeen(){
+  const seen = newsSeen(), ids = newsAll() ? meta.leagues.map(l => l.id) : [league.id];
+  const max = Math.max(0, ...(NEWS?.items || []).map(e => e.t));
+  if(max) ids.forEach(id => seen[id] = Math.max(seen[id] || 0, max));
+  store.set("newsSeen", seen);
+  newsDot();
+}
+function showNews(push = true){
+  if(!league) return;
+  ++current; curTeam = null; metaShown = false; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = false; newsShown = true;
+  document.querySelectorAll("tr.team.sel").forEach(x => x.classList.remove("sel"));
+  setSideTab("news");
+  if(push) setUrl({l: league.id, news: 1});
+  renderNews();
+  showDetail(true);
+  $("#detail").scrollTop = 0; if(isMobile()) window.scrollTo(0, 0);
+}
+function renderNews(){
+  const past = !!league.season, all = newsAll(), scope = newsScope();
+  newsMarkSeen();
+  const n = g => scope.filter(e => NEWS_K[e.k][3] === g).length;
+  if(newsF.g && !n(newsF.g)) newsF.g = null;
+  const list = scope.filter(e => !newsF.g || NEWS_K[e.k][3] === newsF.g);
+  const chip = (attr, v, on, label) => `<button class="hchip${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
+  const gs = NEWS_G.filter(([g]) => n(g));
+  const card = items => {
+    const e = items[0], id = e.tm, logo = NEWS.teams[id]?.[1];
+    return `<div class="nwcard">${logo ? `<img src="${esc(LOGO(logo))}" alt="" loading="lazy">` : '<span class="nwph"></span>'}
+      <div class="nwh"><span>${newsTeamLink(id, e.l)}${e.m ? ` – ${newsTeamLink(e.op, e.l)}` : ""}</span>${all ? `<span class="sub">${esc(leagueInfo(e.l)?.name || "")}</span>` : ""}</div>${newsLines(items)}</div>`;
+  };
+  $("#detail").innerHTML = `${crumbs([{label: "News"}])}
+    <h2 class="ptitle">News ${tip(`Verglichen wird der Datenstand von OPL mit dem vorherigen: Kader einmal am Tag, Termine und Ergebnisse öfter. Das Datum sagt, wann eine Änderung aufgefallen ist.\n\nMeldungen bleiben ${NEWS?.days || 120} Tage stehen.`)}</h2>
+    <div class="nwbar">${past ? "" : chip("data-all", "", !all, esc(league.name)) + chip("data-all", "1", all, "Alle Ligen")}
+      ${gs.length > 1 ? `${past ? "" : '<span class="nwsep"></span>'}${gs.map(([g, l]) => chip("data-g", g, newsF.g === g, `${l} <small>${n(g)}</small>`)).join("")}` : ""}</div>
+    ${list.length ? groupBy(list, newsPeriod).map(([d, xs]) => `<div class="hday">${esc(d)}</div>${groupBy(xs, e => e.m ? "m" + e.m : e.tm).map(([, ys]) => card(ys)).join("")}`).join("")
+      : `<p class="sub">${NEWS ? "Noch keine Änderungen." : "Die News konnten nicht geladen werden."}</p>`}`;
+  $("#back").onclick = () => showDetail(false);
+  document.querySelectorAll("#detail .nwbar .hchip").forEach(b => b.onclick = () => {
+    if(b.dataset.g) newsF.g = newsF.g === b.dataset.g ? null : b.dataset.g;
+    else{ newsF.all = !!b.dataset.all; store.set("newsAll", newsF.all); }
+    renderNews();
+  });
+}
+// Teamseite: Änderungen dieses Teams
+function teamNewsHtml(id){
+  const xs = (NEWS?.items || []).filter(e => NEWS_K[e.k] && (e.tm === String(id) || (e.m && e.op === String(id))));
+  if(!xs.length) return "";
+  // Matches stehen aus Sicht von tm in der Datei: für das andere Team umdrehen
+  const own = xs.map(e => e.m && e.op === String(id) ? {...e, tm: e.op, op: e.tm, ...(e.k === "score" ? {a: [...e.a].reverse(), b: [...e.b].reverse()} : {})} : e);
+  return `<div class="sechead"><h3>Änderungen ${tip("Kader, Termine und Ergebnisse im Vergleich zum vorherigen Datenstand. Alle Teams: Reiter „News“.")}</h3></div>
+    <div class="tnews">${groupBy(own, e => newsPeriod(e) + (e.m ? "|" + e.m : "")).map(([, ys]) => `<p class="nwp">${esc(newsPeriod(ys[0]))}${ys[0].m ? ` · gegen ${newsTeamLink(ys[0].op, ys[0].l)}` : ""}</p>${newsLines(ys)}`).join("")}</div>`;
+}
+
 // ================================================================== Reiter der Seitenleiste: Tabelle | Meta | K.-o.
 let lastTeam = null;
 function setSideTab(v){
@@ -3074,6 +3206,7 @@ function setSideTab(v){
 function tabClick(v){
   if(v === "meta") return showMeta(true);
   if(v === "hist") return showHistory(true);
+  if(v === "news") return showNews(true);
   if(v === "ko"){
     const b = league?.brackets?.find(x => !x.empty) || league?.brackets?.[0];
     if(b) showBracket(b.event, true);
@@ -3134,7 +3267,7 @@ function sth(st, attr, k, label, cls = "", title = ""){
 }
 function showMeta(push = true){
   if(!league) return;
-  ++current; curTeam = null; metaShown = true; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = false;
+  ++current; curTeam = null; metaShown = true; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = false; newsShown = false;
   document.querySelectorAll("tr.team.sel").forEach(x => x.classList.remove("sel"));
   setSideTab(push || !isMobile() ? "meta" : "table");
   if(push) setUrl({l: league.id, meta: 1});
@@ -3750,7 +3883,7 @@ async function openMatchById(tid, mid){
   await openMatch(A, league.teams.find(t => t.id === String(tid)), mid, my);
 }
 async function openMatch(A, mtA, mid, my = ++current){
-  curTeam = String(A.id); metaShown = false; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = false; setSideTab("table");
+  curTeam = String(A.id); metaShown = false; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = false; newsShown = false; setSideTab("table");
   document.querySelectorAll("tr.team").forEach(x => x.classList.toggle("sel", x.dataset.id === curTeam));
   setUrl({l: league.id, t: curTeam, mt: mid});
   const m = (A.opl?.matches || []).find(x => x.id === String(mid));
@@ -4082,10 +4215,11 @@ document.addEventListener("click", e => {
 // ================================================================== Verlauf: alle gespielten Matches der Liga mit Suche
 let histShown = false, histQ = "";
 // ================================================================== Demografie (nur per Link: #l=…&demo, nicht verlinkt)
+let newsShown = false;
 let demoShown = false, demoAll = false, demoData = null;
 async function showDemo(push = true){
   if(!league) return;
-  const my = ++current; curTeam = null; metaShown = false; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = true;
+  const my = ++current; curTeam = null; metaShown = false; mapShown = null; brShown = null; agShown = null; histShown = false; demoShown = true; newsShown = false;
   document.querySelectorAll("tr.team.sel").forEach(x => x.classList.remove("sel"));
   setSideTab("");
   if(push) setUrl({l: league.id, demo: 1});
@@ -4242,7 +4376,7 @@ function sortDemo(tbl){
 const histOpt = Object.assign({sort: "new", hideFF: false}, store.get("histOpt") || {});
 function showHistory(push = true){
   if(!league) return;
-  ++current; curTeam = null; metaShown = false; mapShown = null; brShown = null; agShown = null; histShown = true; demoShown = false;
+  ++current; curTeam = null; metaShown = false; mapShown = null; brShown = null; agShown = null; histShown = true; demoShown = false; newsShown = false;
   document.querySelectorAll("tr.team.sel").forEach(x => x.classList.remove("sel"));
   setSideTab("hist");
   if(push) setUrl({l: league.id, hist: 1});
@@ -4335,7 +4469,7 @@ function drawHistChips(H){
 let agShown = null;
 function showAgent(a, push = true){
   if(!league) return;
-  ++current; curTeam = null; metaShown = false; mapShown = null; brShown = null; agShown = a; histShown = false; demoShown = false;
+  ++current; curTeam = null; metaShown = false; mapShown = null; brShown = null; agShown = a; histShown = false; demoShown = false; newsShown = false;
   document.querySelectorAll("tr.team.sel").forEach(x => x.classList.remove("sel"));
   setSideTab("meta");
   if(push) setUrl({l: league.id, ag: a});

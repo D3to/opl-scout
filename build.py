@@ -2050,6 +2050,198 @@ def export_strength(data, seasons):
     log(f"Teamstärke: {len(teams)} Teams")
 
 
+# ------------------------------------------------------------------ News: Änderungen zwischen zwei Läufen
+NEWS_DAYS = 120       # so lange bleibt eine Meldung gespeichert und sichtbar
+RANK_GROUPS = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal", "Radiant"]
+
+
+def _uid(url):
+    m = re.search(r"/user/(\d+)", url or "")
+    return m.group(1) if m else ""
+
+
+def _rank_group(tier):
+    return min(8, (tier - 3) // 3) if isinstance(tier, int) and tier >= 3 else -1
+
+
+def news_snapshot(leagues, region, league_matches, bmatch):
+    """Vergleichsstand für die News: Kader je Team, offene/geschlossene Matches. Nur was für den Vergleich nötig ist."""
+    now, teams, matches, src = time.time(), {}, {}, {}
+    for lg in leagues:
+        st = core.cache.peek("standing:" + lg["url"])
+        if not st:
+            continue
+        src[lg["id"]] = now - (core.cache.age("standing:" + lg["url"]) or 0)   # wann OPL zuletzt gelesen wurde
+        for t in st["teams"]:
+            team = core.cache.peek(f"team:{t['id']}")
+            if not team:                    # steht in der Tabelle, Kader aber (noch) nicht geladen
+                teams[t["id"]] = {"n": t["name"], "l": lg["id"], "t": 0, "m": None}
+                continue
+            mem = {}
+            for m in team.get("members", []):
+                u = _uid(m.get("opl_url"))
+                if not u:
+                    continue
+                st = core.cache.peek(stats_key(region, m["riot_id"])) if m.get("riot_id") else None
+                mem[u] = {"n": m["opl_name"], "p": m.get("position") or "", "r": m.get("riot_id") or "",
+                          "k": ((st or {}).get("peak") or {}).get("tier")}
+            teams[t["id"]] = {"n": t["name"], "l": lg["id"], "t": team.get("updated") or 0, "m": mem}
+    for m in [m for ms in league_matches.values() for m in ms] + list(bmatch.values()):
+        res = m.get("result") or []
+        matches[m["id"]] = [m.get("start"), m.get("state") == "closed",
+                            [str(x.get("val")) for x in res] if len(res) == 2 and all(x.get("val") not in (None, "") for x in res) else None,
+                            [str((m.get(k) or {}).get("id") or "") for k in ("t1", "t2")], [(m.get(k) or {}).get("name") or "" for k in ("t1", "t2")], m.get("fetched")]
+    return {"t": now, "src": src, "teams": teams, "matches": matches}
+
+
+def news_diff(old, new):
+    """Unterschiede zweier Stände als Meldungen. t = festgestellt, t0 = letzter Stand davor (dazwischen ist es passiert).
+    Verändert `new`, wo ein alter Wert weiter gelten muss (leere Kaderseite, fehlende Riot-ID, höchster Peak)."""
+    out, ot, nt = [], old["teams"], new["teams"]
+    leagues_old = {x["l"] for x in ot.values()}
+    # Zeiten aus der Quelle, nicht vom Lauf: stündliche Läufe rechnen mit unveränderten OPL-Daten
+    span = lambda l: {"t": new.get("src", {}).get(l) or new["t"], "t0": old.get("src", {}).get(l) or old["t"]}
+    for tid, b in nt.items():
+        a = ot.get(tid)
+        base = {"tm": tid, "l": b["l"]}
+        if not a:
+            if b["l"] in leagues_old:      # neue Season = neue Ligen: kein Zugang
+                out.append({**base, "k": "in", **span(b["l"])})
+            continue
+        if a.get("n") and a["n"] != b["n"]:   # Name kommt aus der Tabelle, nicht von der Kaderseite
+            out.append({**base, "k": "name", "a": a["n"], "b": b["n"], **span(b["l"])})
+        if a["m"] and not b["m"]:          # Kaderseite ohne Tabelle (Störung bei OPL): alten Kader behalten
+            b["m"], b["t"] = a["m"], a["t"]
+            continue
+        if not a["m"]:                     # bisher kein Kader bekannt: nichts zu vergleichen
+            continue
+        base.update(t=b["t"] or new["t"], t0=a["t"] or old["t"])
+        for u, y in b["m"].items():
+            x = a["m"].get(u)
+            who = {**base, "u": u, "n": y["n"]}
+            if x is None:
+                out.append({**who, "k": "join", "p": y["p"]})
+                continue
+            if x["p"] != y["p"]:
+                out.append({**who, "k": "role", "a": x["p"], "b": y["p"]})
+            if "r" not in x:               # Startbestand ohne Riot-ID und Rang
+                continue
+            if not y["r"]:
+                y["r"], y["k"] = x["r"], x["k"]
+            elif x["r"].lower() != y["r"].lower():
+                out.append({**who, "k": "riot", "b": y["r"]})   # bewusst ohne die alte ID
+                continue                    # anderer Account: Peak nicht vergleichbar
+            if x["k"] is not None:
+                if _rank_group(y["k"]) > _rank_group(x["k"]) and _rank_group(y["k"]) >= 5:
+                    out.append({**who, "k": "peak", "b": RANK_GROUPS[_rank_group(y["k"])], "tier": y["k"], "t": new["t"], "t0": old["t"]})
+                y["k"] = max(x["k"], y["k"] or 0)
+        for u, x in a["m"].items():
+            if u not in b["m"]:
+                out.append({**base, "u": u, "n": x["n"], "k": "leave", "p": x["p"]})
+    leagues_new = {x["l"] for x in nt.values()}
+    for tid, a in ot.items():
+        if tid not in nt and a["l"] in leagues_new:
+            out.append({"tm": tid, "l": a["l"], "k": "out", **span(a["l"])})
+    for mid, y in new.get("matches", {}).items():
+        x = old.get("matches", {}).get(mid)
+        if not x or x[3] != y[3] or not all(y[3]):   # Paarung stand noch nicht fest
+            continue
+        tid = next((t for t in y[3] if t in nt), None)
+        if not tid:
+            continue
+        base = {"tm": tid, "op": y[3][1] if y[3][0] == tid else y[3][0], "on": y[4][1] if y[3][0] == tid else y[4][0],
+                "l": nt[tid]["l"], "m": mid, "t": y[5] or new["t"], "t0": x[5] or old["t"]}
+        l2 = nt.get(base["op"], {}).get("l")
+        if l2 and l2 != base["l"]:         # ligaübergreifend (Relegation, Playoffs 2./3. Liga): in beiden Ligen zeigen
+            base["l2"] = l2
+        if not x[1] and not y[1] and x[0] and y[0] and abs(x[0] - y[0]) >= 1800:
+            out.append({**base, "k": "moved", "a": x[0], "b": y[0]})
+        if x[1] and y[1] and x[2] and y[2] and x[2] != y[2]:
+            flip = y[3][0] != tid
+            out.append({**base, "k": "score", "a": x[2][::-1] if flip else x[2], "b": y[2][::-1] if flip else y[2]})
+    return out
+
+
+def news_merge(news, add):
+    """Neue Meldungen anfügen. Ab- und Zugang desselben Spielers binnen 30 Tagen = Wechsel (fr/to = Team-ID);
+    kurz verschwunden und beim selben Team wieder da (3 Tage) = keine Meldung."""
+    for e in sorted(add, key=lambda e: (e["t"], e["k"] == "join")):   # Abgänge vor Zugängen
+        if e["k"] in ("join", "leave"):
+            other = "leave" if e["k"] == "join" else "join"
+            pair = [x for x in news if x["k"] == other and x["u"] == e["u"] and not x.get("to") and not x.get("fr")]
+            same = next((x for x in pair if x["tm"] == e["tm"] and e["k"] == "join" and e["t"] - x["t"] < 3 * 86400), None)
+            if same:
+                news.remove(same)
+                continue
+            p = next((x for x in reversed(pair) if x["tm"] != e["tm"] and e["t"] - x["t"] < 30 * 86400), None)
+            if p:
+                j, l = (e, p) if e["k"] == "join" else (p, e)
+                j["fr"], l["to"] = l["tm"], j["tm"]
+        news.append(e)
+    return news
+
+
+def news_seed(seed, now):
+    """Rückblick vor dem ersten Lauf: config/news_seed.json enthält ältere Kaderstände nur als OPL-Nummern (keine Namen).
+    Namen kommen aus dem Cache; wer dort nicht mehr vorkommt, wird übersprungen."""
+    names = {}
+    for k in list(core.cache.data):
+        m = re.search(r"/user/(\d+)-(.+)$", k)
+        if m:
+            names.setdefault(m.group(1), urllib.parse.unquote(m.group(2)))
+    for t in now["teams"].values():
+        names.update({u: m["n"] for u, m in (t["m"] or {}).items()})
+    news, snaps = [], []
+    for s in seed["snaps"]:
+        snaps.append({"t": s["t"], "teams": {tid: {"n": "", "l": lid, "t": s["t"], "m": {u: {"n": names.get(u, ""), "p": seed["pos"][p]} for u, p in mem.items()}}
+                                             for lid, tms in s["leagues"].items() for tid, mem in tms.items()}})
+    for a, b in zip(snaps, snaps[1:] + [now]):
+        news_merge(news, [e for e in news_diff(a, b) if "u" not in e or e["n"]])
+    return news
+
+
+def export_news(data, leagues, region, league_matches, bmatch):
+    """Vergleicht den Datenstand mit dem des letzten Laufs und schreibt data/news.json (alle Ligen, neueste zuerst)."""
+    new = news_snapshot(leagues, region, league_matches, bmatch)
+    if not new["teams"]:
+        return
+    old, news = core.cache.peek("news_snap"), list(core.cache.peek("news") or [])
+    if old:
+        # Liga ohne Tabelle in diesem Lauf: Teams nicht als ausgeschieden melden
+        have = {t["l"] for t in new["teams"].values()}
+        for tid, t in old["teams"].items():
+            if t["l"] in {lg["id"] for lg in leagues} - have:
+                new["teams"].setdefault(tid, t)
+                new["src"].setdefault(t["l"], old["src"].get(t["l"]))
+        # Match in diesem Lauf nicht lesbar: alten Stand behalten, sonst ginge eine Verlegung verloren
+        for mid, m in old["matches"].items():
+            if all(t in new["teams"] for t in m[3]) and (m[0] or new["t"]) > new["t"] - 60 * 86400:
+                new["matches"].setdefault(mid, m)
+        news_merge(news, news_diff(old, new))
+    else:
+        f = HERE / "config" / "news_seed.json"
+        if f.exists():
+            news = news_seed(json.loads(f.read_text(encoding="utf-8")), new)
+    news = [e for e in news if e["t"] > new["t"] - NEWS_DAYS * 86400][-1500:]
+    core.cache.set("news_snap", new)
+    core.cache.set("news", news)
+    # Namen und Logos aller vorkommenden Teams (auch ausgeschiedener)
+    st = {t["id"]: t for lg in leagues for t in (core.cache.peek("standing:" + lg["url"]) or {}).get("teams", [])}
+    teams = {}
+    for tid in {e[k] for e in news for k in ("tm", "op", "fr", "to") if e.get(k)}:
+        t, l = st.get(tid), new["teams"].get(tid, {}).get("l", "")
+        teams[tid] = [t["name"] if t else (core.cache.peek(f"team:{tid}") or {}).get("name") or next((e["on"] for e in news if e.get("op") == tid), "Team " + tid),
+                      (t or {}).get("logo") or "", l]
+    def item(e):
+        m = (new["teams"].get(e["tm"], {}).get("m") or {}).get(e.get("u"))
+        # noch im Kader → Profil verlinkbar (c), mit dem aktuellen Namen
+        return {**{k: v for k, v in e.items() if k != "u"}, **({"c": 1, "n": m["n"]} if m else {})}
+    (data / "news.json").write_text(json.dumps(
+        {"days": NEWS_DAYS, "teams": teams, "items": [item(e) for e in sorted(news, key=lambda e: -e["t"])]},
+        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log(f"News: {len(news)} Meldungen")
+
+
 def export_search(data, meta_leagues, opl_by_team):
     """Kleiner Index für die globale Suche (wird erst beim Öffnen der Suche geladen): Teams, Spieler, Matches der aktuellen Season."""
     teams, players, matches = [], [], {}
@@ -2323,6 +2515,10 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
 
     export_strength(data, [{"current": True, "leagues": meta_leagues}] + hist_seasons)
     export_search(data, meta_leagues, opl_by_team)
+    try:
+        export_news(data, leagues, region, league_matches, bmatch)
+    except Exception as e:   # News sind Beiwerk – der Export soll daran nicht scheitern
+        log(f"News fehlgeschlagen: {e!r}")
 
     (data / "meta.json").write_text(json.dumps({
         "generated": time.time(),
