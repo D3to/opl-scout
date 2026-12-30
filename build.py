@@ -2324,6 +2324,31 @@ def news_seed(seed, now):
     return news
 
 
+def save_season_ranks(season, leagues, region, league_matches, now=None):
+    """Ø-Rang (Top 5) je Team und Season festhalten, Cache-Schlüssel `season_ranks`: {Season: {start, end, begun}}.
+    `start` = letzter Stand vor dem ersten Match, danach eingefroren; `end` läuft bis zum Saisonwechsel in config/leagues.json mit
+    und bleibt dann stehen. Je {t, teams: {ID: [Elo, Stufe, Spieler mit Rang]}}. Player + Captain nach OPL-Position, damit alle Stände vergleichbar sind."""
+    if not season:
+        return
+    now = now or time.time()
+    ranks, bans = {}, season_bans()
+    for lg in leagues:
+        for t in (core.cache.peek("standing:" + lg["url"]) or {}).get("teams", []):
+            top = (core.team_summary(t["id"], region, None, bans) or {}).get("top5")
+            if top:
+                ranks[t["id"]] = [top["elo"], top["tier"], top["n"]]
+    if not ranks:
+        return
+    old = core.cache.peek("season_ranks") or {}
+    cur = dict(old.get(season) or {})
+    if not cur.get("begun") and any(m.get("maps") or m.get("state") == "closed" or (m.get("start") or now + 1) <= now
+                                    for ms in league_matches.values() for m in ms):
+        cur["begun"] = 1
+    for k in ("end",) if cur.get("begun") else ("start", "end"):
+        cur[k] = {"t": round(now), "teams": {**(cur.get(k) or {}).get("teams", {}), **ranks}}   # fehlt ein Team kurz, bleibt sein letzter Wert
+    core.cache.set("season_ranks", {**old, season: cur})
+
+
 def export_news(data, leagues, region, league_matches, bmatch):
     """Vergleicht den Datenstand mit dem des letzten Laufs und schreibt data/news.json (alle Ligen, neueste zuerst)."""
     new = news_snapshot(leagues, region, league_matches, bmatch)
@@ -2641,6 +2666,10 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
     log(f"Alle Seasons: {n_all} Teams mit mehreren Seasons")
 
     export_strength(data, [{"current": True, "leagues": meta_leagues}] + hist_seasons)
+    try:
+        save_season_ranks((base_cfg.get("season") or {}).get("key"), leagues, region, league_matches)
+    except Exception as e:
+        log(f"Saison-Ränge fehlgeschlagen: {e}")
     export_search(data, meta_leagues, opl_by_team)
     try:
         export_news(data, leagues, region, league_matches, bmatch)

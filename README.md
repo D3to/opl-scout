@@ -62,6 +62,13 @@ auf der Teamseite, als Kraftranking in der Liga-Meta (Stärke gegen Punkte pro M
 Rückblick auf die Seasons ab Sommer 2024: rund 65 % der Maps richtig. Die Parameter (`ELO`) sind an denselben Seasons
 eingestellt. Veto, Kaderwechsel und Ausfälle sind nicht berücksichtigt.
 
+### Ø-Ränge je Season
+
+`save_season_ranks` in `build.py` hält bei jedem Lauf den Ø-Rang jedes Teams im Cache fest (`season_ranks`), noch ohne Anzeige: einmal vor dem
+ersten Match (`start`, danach eingefroren) und fortlaufend bis zum Saisonwechsel (`end`). Damit lassen sich zum Start der nächsten
+Season Rangänderung und Vorhersage zeigen. Für Winter 26/27 gibt es nur `end`. Beim Saisonwechsel muss `season.key` in
+`config/leagues.json` zusammen mit den Ligen geändert werden, sonst wird der alte Stand überschrieben.
+
 ### Economy
 
 Teamseite und Vorbereitung zeigen, was ein Team nach gewonnener/verlorener Pistol und nach verlorenen Runden kauft und wie oft es
