@@ -21,7 +21,10 @@ kampflose Siege/Freilose ausblenden). Nach der Gruppenphase zeigt die Leiste **E
 | **Liga-Meta** | Maps (Pick/Ban, Picker gewinnt, Angriff/Verteidigung, Pistol → R2), Agents, Waffen, Bestenliste (OPL- und Rundendaten-Werte) |
 | **Map-Seite** | Kennzahlen, Runden-Stats (Seitenbalance, Plants/Retakes je Site, Rundenausgänge, Waffen, Operator-Agent), Agents nach Rolle mit Mirror-Hinweis, Meta-Diagramm, Comps, Teams, Spieler |
 | **Agent-Seite** | Klick auf jedes Agent-Symbol: Pick-/Winrate je Map, Spieler (ADR/KAST auf dem Agent), Teams, Comps |
-| **K.-o.-Runden** | Wildcard, Playoffs, Relegation aus dem OPL-Menü der Saison (Vorschau mit der Struktur der Vorsaison, solange OPL das Event nicht angelegt hat; Startplätze bei Gleichstand ab drei Teams nach Regelwerk, also direkter Vergleich statt OPL-Reihenfolge). Playoffs/Relegation zählen in die Stats, das Wildcardturnier nur per Schalter |
+| **K.-o.-Runden** | Wildcard, Playoffs, Relegation aus dem OPL-Menü der Saison (Vorschau mit der Struktur der Vorsaison, solange OPL das Event nicht angelegt hat). Playoffs/Relegation zählen in die Stats, das Wildcardturnier nur per Schalter |
+
+Bei Punktgleichheit sortiert `rule_ranks` in `build.py` die Tabellen der 1./2. Liga nach Regelwerk § 2.3.2 (gewonnene Maps, dann gewonnene
+Runden im direkten Vergleich, dann Rundendifferenz); OPL zeigt Gleichstände ab drei Teams teils anders. Kampflos = 2 Maps, 10:0 Runden.
 
 Gezählt werden nur Matches, deren Event-ID zur gewählten Liga gehört (bei Gruppen-Ligen auch die
 Gruppen-Events). Fertige Matches werden nur einmal von OPL geladen.

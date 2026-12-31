@@ -207,19 +207,22 @@ def _liga_digits(slug):
 
 
 TPL_KEY = "bracket_templates:2"   # Zähler erhöhen, wenn sich der Aufbau der Vorlage ändert
-FF_ROUNDS = 10   # so viele Runden Differenz trägt OPL für ein kampfloses Spiel in die Tabelle ein
+FF_ROUNDS = 10   # so viele gewonnene Runden trägt OPL dem Sieger eines kampflosen Spiels ein (5:0 je Map)
 
 
 def rule_ranks(teams, matches):
-    """Platz je Team in den Gruppen der 1./2. Liga nach Regelwerk § 2.3.2 (9): bei Punktgleichheit Maps im direkten
-    Vergleich, Runden im direkten Vergleich, Rundendifferenz gesamt. OPL sortiert Gleichstände ab drei Teams anders,
-    gesetzt wird in den K.-o.-Runden aber nach Regelwerk (geprüft an 24/25 bis Sommer 2026). 3. Liga: OPL-Platz."""
+    """Platz je Team in den Gruppen der 1./2. Liga nach Regelwerk § 2.3.2 (9): bei Punktgleichheit gewonnene Maps im direkten
+    Vergleich, gewonnene Runden im direkten Vergleich, Rundendifferenz gesamt. OPL sortiert Gleichstände ab drei Teams anders,
+    gesetzt wird in den K.-o.-Runden aber nach Regelwerk (geprüft an 24/25 bis Sommer 2026). 3. Liga (Buchholz) und Seasons
+    ohne Map-Daten: OPL-Platz."""
     out, ties = {t["id"]: _int(t["rank"]) for t in teams}, {}
+    if not any(m.get("maps") for m in matches):
+        return out
     for t in teams:
         if t.get("group") and "points" in (t.get("stats") or {}):
             ties.setdefault((t["group"], _int(t["stats"]["points"])), []).append(t)
     for tied in ties.values():
-        if len(tied) < 3:
+        if len(tied) < 2 or any(out[t["id"]] is None for t in tied):
             continue
         maps, rounds = {t["id"]: 0 for t in tied}, {t["id"]: 0 for t in tied}
         for m in matches:
@@ -228,20 +231,35 @@ def rule_ranks(teams, matches):
                 continue
             if m.get("maps"):
                 for x in m["maps"]:
-                    maps[a if x["s1"] > x["s2"] else b] += 1
-                    rounds[a] += x["s1"] - x["s2"]
-                    rounds[b] += x["s2"] - x["s1"]
+                    if x["s1"] != x["s2"]:
+                        maps[a if x["s1"] > x["s2"] else b] += 1
+                    rounds[a] += x["s1"]
+                    rounds[b] += x["s2"]
             else:
                 w = next((i for i, r in enumerate(m.get("result") or []) if r.get("winner")), None)
                 if w is not None:
                     maps[(a, b)[w]] += 2
                     rounds[(a, b)[w]] += FF_ROUNDS
-                    rounds[(a, b)[1 - w]] -= FF_ROUNDS
         ranks = sorted(out[t["id"]] for t in tied)
-        order = sorted(tied, key=lambda t: (-maps[t["id"]], -rounds[t["id"]], -_int(t["stats"].get("round dif")), out[t["id"]]))
+        order = sorted(tied, key=lambda t: (-maps[t["id"]], -rounds[t["id"]], -(_int(t["stats"].get("round dif")) or 0), out[t["id"]]))
         for r, t in zip(ranks, order):
             out[t["id"]] = r
     return out
+
+
+def standing(lg):
+    """Tabelle einer Liga aus dem Cache, Gleichstände nach Regelwerk sortiert (`rule_ranks`). Die Zone hängt am Platz, nicht am Team."""
+    st = core.cache.peek("standing:" + lg["url"])
+    if not st:
+        return None
+    ms = [m for m in (core.cache.peek(f"match:{mid}") for mid in core.cache.peek(f"league_matches:{lg['id']}") or []) if m]
+    ranks = rule_ranks(st["teams"], ms)
+    if all(ranks[t["id"]] == _int(t["rank"]) for t in st["teams"]):
+        return st
+    zone = {(t.get("group"), _int(t["rank"])): t.get("zone") for t in st["teams"]}
+    order = {g: i for i, g in enumerate(dict.fromkeys(t.get("group") for t in st["teams"]))}
+    teams = [{**t, "rank": str(ranks[t["id"]]), "zone": zone[(t.get("group"), ranks[t["id"]])]} for t in st["teams"]]
+    return {**st, "teams": sorted(teams, key=lambda t: (order[t.get("group")], int(t["rank"])))}
 
 
 def template_rounds(rounds):
@@ -2031,7 +2049,7 @@ def export_history(data, base, current_leagues=()):
                 items.append(({**lg, "id": st["url"].rstrip("/").split("/")[-1], "url": st["url"]}, st, gms, lst, bmatch, bmeta, rosters, True))
         else:
             for lg in x["leagues"]:
-                st = core.cache.peek("standing:" + lg["url"])
+                st = standing(lg)
                 if not st:
                     continue
                 gms = [_clean(m) for m in (core.cache.peek(f"match:{mid}") for mid in core.cache.peek(f"league_matches:{lg['id']}") or []) if m]
@@ -2485,10 +2503,8 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
     templates = core.cache.peek(TPL_KEY) or []
     cur_seed = {}   # (Liga-Nr., Gruppe, Platz) → Team nach aktuellem Tabellenstand
     for lg in leagues:
-        st = core.cache.peek("standing:" + lg["url"])
-        ranks = rule_ranks((st or {}).get("teams", []), league_matches.get(lg["id"], []))
-        for t in (st or {}).get("teams", []):
-            cur_seed[(league_number(lg), t.get("group") or "", ranks[t["id"]])] = {"id": t["id"], "name": t["name"], "logo": t.get("logo")}
+        for t in (standing(lg) or {}).get("teams", []):
+            cur_seed[(league_number(lg), t.get("group") or "", _int(t["rank"]))] = {"id": t["id"], "name": t["name"], "logo": t.get("logo")}
     def template_for(lg):
         n, real = league_number(lg), {d.get("stage") for d, _ in league_brackets.get(lg["id"], [])}
         out = []
@@ -2504,7 +2520,7 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
     bracket_league = {d["event"]: lid for lid, lst in league_brackets.items() for d, _ in lst}
     hd_stats = []
     for lg in leagues:
-        st = core.cache.peek("standing:" + lg["url"])
+        st = standing(lg)
         if not st:
             continue
         summaries = {}
@@ -2644,7 +2660,7 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
     cur_season = base_cfg.get("season") or {"key": "cur", "label": "Aktuelle Season"}
     hist_seasons, team_seasons, pool = export_history(data, base_cfg, leagues)
     for lg in leagues:
-        st = core.cache.peek("standing:" + lg["url"]) or {}
+        st = standing(lg) or {}
         for t in st.get("teams", []):
             team_seasons.setdefault(t["id"], []).insert(0, {"s": cur_season["key"], "l": lg["id"], "rank": t.get("rank"),
                                                             "group": t.get("group") or "", "name": t["name"]})

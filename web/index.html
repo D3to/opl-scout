@@ -3044,7 +3044,7 @@ function renderBracket(b){
     ${tabs}
     <h2 class="ptitle">${esc(b.label)}${b.template ? ' <span class="tplbadge">Vorschau</span>' : b.demo ? ' <span class="tplbadge">Demo</span>' : ""}<a class="olink" href="${esc(b.url)}" target="_blank" rel="noopener" title="${b.template ? "Vorlage aus der Vorsaison auf OPL" : "Auf OPL ansehen"}">OPL ↗</a></h2>
     ${b.demo ? `<p class="tplnote">Erfundene Belegung und Ergebnisse (Demo-Modus): Startplätze nach aktueller Tabelle, Aufbau wie in der ${esc(b.source)}.</p>` : ""}
-    ${b.template ? `<p class="tplnote">Prognose nach aktueller Tabelle, Aufbau wie in der ${esc(b.source)}. Bei Punktgleichheit zählt der direkte Vergleich (Regelwerk), der Startplatz kann daher vom Tabellenplatz abweichen. Wird ersetzt, sobald OPL das Event anlegt.</p>` : ""}
+    ${b.template ? `<p class="tplnote">Prognose nach aktueller Tabelle, Aufbau wie in der ${esc(b.source)}. Wird ersetzt, sobald OPL das Event anlegt.</p>` : ""}
     ${b.empty ? `<div class="bempty"><div class="bei">🚫</div><div><b>${esc(b.note || "Noch nicht ausgelost.")}</b>
       <div class="sub">Auf OPL angelegt, aber ohne Auslosung und Matches.</div></div></div>` : ""}
     <div class="bwrap">
