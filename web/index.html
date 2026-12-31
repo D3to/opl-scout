@@ -7,11 +7,11 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1218'/%3E%3Crect x='5' y='16' width='5' height='10' rx='1' fill='%238b94a7'/%3E%3Crect x='12' y='10' width='5' height='16' rx='1' fill='%238b94a7'/%3E%3Ccircle cx='21' cy='14' r='6' fill='none' stroke='%23ff4655' stroke-width='3.4'/%3E%3Cpath d='M25 18.5l4 4' stroke='%23ff4655' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root{--bg:#0f1218;--panel:#171b23;--panel2:#1e2430;--line:#2a3140;--txt:#e6e9ef;--mut:#8b94a7;--acc:#ff4655;--good:#3ecf8e;--bad:#ff6b6b;--np:#c9a7ff;
-    --warn:#ffc66b;--warnbg:#3a2a10;--info:#9fd0ff;--infobg:#13283a;--link:#7fb3ff;--sel:#2a1a20;--npbg:#2a2340;--npline:#8f6cff;--npborder:#3a3155;
+    --warn:#ffc66b;--warnbg:#3a2a10;--info:#9fd0ff;--infobg:#13283a;--link:#7fb3ff;--sel:#2a1a20;--npbg:#2a2340;--npline:#8f6cff;--npborder:#3a3155;--fm:#f0a35e;--fmbg:#35261a;--fmline:#d9803a;
     --cap:#ffd166;--strike:rgba(255,255,255,.4);color-scheme:dark}
   /* Heller Modus */
   :root[data-theme="light"]{--bg:#f3f4f7;--panel:#ffffff;--panel2:#eaedf2;--line:#d8dce4;--txt:#161a22;--mut:#5b6476;--acc:#e3283b;--good:#12885a;--bad:#d03a3a;--np:#7446d1;
-    --warn:#9a5c00;--warnbg:#fff1d6;--info:#1b5a93;--infobg:#e2effb;--link:#1d5fb3;--sel:#fde6e9;--npbg:#efe7fb;--npline:#8f6cff;--npborder:#d4c6f3;
+    --warn:#9a5c00;--warnbg:#fff1d6;--info:#1b5a93;--infobg:#e2effb;--link:#1d5fb3;--sel:#fde6e9;--npbg:#efe7fb;--npline:#8f6cff;--npborder:#d4c6f3;--fm:#a5530f;--fmbg:#fbeadb;--fmline:#d9803a;
     --cap:#9a7000;--strike:rgba(0,0,0,.45);--zpo:#16a066;--zsafe:#2b7bd2;--zrel:#dd7a10;--zdown:#d03a3a;color-scheme:light}
   :root[data-theme="light"] .roleic{filter:invert(1) brightness(.35)}
   /* helle Bilder (Radiant-/Iron-/Silver-Icons, weiße Team-Logos) auf hellem Grund sichtbar machen */
@@ -164,6 +164,12 @@
   #players tr.nonplayer td:first-child{box-shadow:inset 3px 0 var(--npline)}
   #players tr.nonplayer .pname,#players tr.nonplayer .rank{opacity:.75}
   #players tr.sep td{background:var(--panel2);color:var(--np);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:5px 8px}
+  /* Ehemalige: diese Season im Kader gewesen, nicht mehr bei OPL eingetragen */
+  #players tr.former td{background:color-mix(in srgb,var(--fmline) 7%,transparent)}
+  #players tr.former td:first-child{box-shadow:inset 3px 0 var(--fmline)}
+  #players tr.former .rank{opacity:.75}
+  #players tr.sep.fsep td{color:var(--fm)}
+  .pos.fm{color:var(--fm);background:var(--fmbg)}
   .avgs{display:flex;gap:12px;flex-wrap:wrap;margin:0}
   .avgs .avg{flex:0 0 190px;min-width:0}   /* kompakt, aber alle gleich breit (auch beim Peak-Wechsel) */
   .avg{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:220px}
@@ -854,8 +860,9 @@
     #players tr.sep{display:block;background:none;border:0;padding:6px 2px 0;margin:0}
     #players tr.sep td{background:none;padding:0}
     #players tr.nonplayer{border-left:3px solid var(--npline)}
-    #players tr.nonplayer td{background:none}
-    #players tr.nonplayer td:first-child{box-shadow:none}
+    #players tr.former{border-left:3px solid var(--fmline)}
+    #players tr.nonplayer td,#players tr.former td{background:none}
+    #players tr.nonplayer td:first-child,#players tr.former td:first-child{box-shadow:none}
     #players .rank img{width:24px;height:24px}
     #players .nomob{display:none}
     .seasons{gap:5px} .seasons a{flex-direction:column;gap:0;padding:4px 8px;line-height:1.25;font-size:12.5px} .seasons a .sub{font-size:10.5px}
@@ -1223,7 +1230,7 @@ function banOf(T, m){
   if(left <= 0) return null;
   return {kind: "match", note: b.note || "", match: open[0] || null, left, n};
 }
-const banByName = (T, name) => { const m = findMember(T, (name || "").toLowerCase()); return m ? banOf(T, m) : null; };
+const banByName = (T, name) => { const m = findMember(T, (name || "").toLowerCase()); return m && !m._former ? banOf(T, m) : null; };
 const banHtml = b => !b ? "" : `<span class="banned" title="${esc(b.kind === "season" ? "Für den Rest der Saison gesperrt – zählt nicht zum Ø-Rang" : `Gesperrt für ${b.n === 1 ? "das nächste Match" : `${b.n} Spieltage, noch ${b.left}`}${b.match ? ` – nächstes: vs ${b.match.opp?.name || "?"}${b.match.start ? ", " + fmtDay(b.match.start) : ""}` : ""}`)}${b.note ? " · " + b.note : ""}">${b.kind === "season" ? "Saisonsperre" : b.n === 1 ? "Sperre nächstes Match" : `Sperre noch ${b.left} ${b.left === 1 ? "Spieltag" : "Spieltage"}`}</span>`;
 let CITIES = null;   // Stadt je Team-ID (web/cities.json, von Hand gepflegt)
 const cityOf = id => CITIES?.[String(id)]?.city || "";
@@ -1766,18 +1773,21 @@ function renderTeam(team, mt){
   const s = mt?.stats || {};
   const byOpl = (team.opl?.maps_played || 0) > 0;
   // aktiv = mind. ein Ligaspiel; ohne gespielte Ligaspiele zählt die OPL-Rolle
-  const act = m => byOpl ? !!oplPlayer(team, m) : isCore(m);
+  const act = m => !m._former && (byOpl ? !!oplPlayer(team, m) : isCore(m));
+  const grp = m => m._former ? 2 : act(m) ? 0 : 1;   // aktiv · nicht aktiv · ehemalig
+  const former = formerOf(full).map(m => m.riot_id ? m : {...m, riot_id: m.opl_name + "#", _ex: true});   // ohne Riot-ID: Stats über den OPL-Namen
   // alle Seasons: auch Spieler, die nur in anderen Seasons gespielt haben (ohne Riot-ID/Rang)
-  const exMembers = allOn(full) ? Object.values(team.opl?.players || {}).filter(p => !team.members.some(m => oplPlayer(team, m) === p))
+  const exMembers = allOn(full) ? Object.values(team.opl?.players || {}).filter(p => ![...team.members, ...former].some(m => oplPlayer(team, m) === p))
     .sort((a, b) => b.maps - a.maps).map(p => ({opl_name: p.name, riot_id: p.name + "#", position: "Player", _ex: true})) : [];
-  const members = [...team.members, ...exMembers].sort((a, b) => act(b) - act(a));
+  const members = [...team.members, ...exMembers, ...former].sort((a, b) => grp(a) - grp(b));
   const times = [team.updated];
   const elos = [], peaks = [];
   const hasHd = !!team.opl?.hd;
   const roles = hasHd ? keyRoles(Object.values(team.opl.hd.players), team.opl.players) : null;
   const showRoles = !!(roles && (roles.op || roles.entry || roles.planter || roles.odin || roles.deaths));
   const items = members.map((m, idx) => {
-    const head = `<td class="c6"><div><span class="pname plink" data-key="${esc(memberKey(team, m))}" title="Spielerprofil öffnen">${esc(m.opl_name)}</span>${banHtml(banOf(team, m))} ${m.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)} ${act(m)?"":"np"}">${esc(m.position)}</span>` : ""}${roleChip(oplPlayer(team, m))}</div>
+    const head = `<td class="c6"><div><span class="pname plink" data-key="${esc(memberKey(team, m))}" title="Spielerprofil öffnen">${esc(m.opl_name)}</span>${banHtml(banOf(team, m))} ${m.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)} ${m._former ? "fm" : act(m)?"":"np"}">${esc(m.position)}</span>` : ""}${roleChip(oplPlayer(team, m))}</div>${m._former ? `
+      <div class="sub" title="${formerText(m)}">${formerShort(m)}</div>` : ""}
       <div class="sub psub">${m._ex || (past && !full.source) ? "" : m.riot_id ? esc(m.riot_id) : "keine Riot-ID hinterlegt"}${statSrc === "opl" && hasHd ? (h => h ? badgeCompact(h.cl, h.mk, h.cs) : "")(hdPlayer(team, oplPlayer(team, m)?.name)) : ""}</div></td>`;
     const NC = statSrc === "opl" ? (hasHd ? 9 : 7) : 6;          // Anzahl Stat-Spalten je Quelle
     const ri = showRoles ? roleIcons(oplPlayer(team, m)?.name, roles) : "";
@@ -1797,7 +1807,7 @@ function renderTeam(team, mt){
       else if(!p) rankTds = `<td colspan="2" class="sub c6 rkmsg">Rang noch nicht geladen</td>`;
       else if(p.error && !p.current) rankTds = `<td colspan="2" class="err c6 rkmsg">${esc(p.error)}</td>`;
       else {
-        if(p.updated) times.push(p.updated);
+        if(p.updated && !m._former) times.push(p.updated);
         const c = p.current || {};
         const cnt = act(m) && banOf(team, m)?.kind !== "season";   // Saisonsperre zählt nicht zum Ø-Rang
         if(c.elo) elos.push({elo: avgElo(c), core: cnt});
@@ -1833,12 +1843,12 @@ function renderTeam(team, mt){
       }
       body = rankTds + statTds + `<td class="c6">${past || m._ex ? "" : link}${localTag}${statSrc !== "opl" && p?.matches_error ? `<div class="err" title="${esc(p.matches_error)}">Matches n/a</div>` : ""}</td>`;
     }
-    return {m, idx, active: act(m), v: sortValues(team, m), html: `<tr class="${act(m)?"":"nonplayer"}${(b => b ? (b.kind === "season" ? " sban" : " mban") : "")(banOf(team, m))}${statSrc === "opl" && hasHd ? " hd" : ""}${art ? " agbg" : ""}"${art ? ` style="--agbg:url('${esc(art)}')"` : ""}>${head}${roleTd}${body}</tr>`};
+    return {m, idx, g: grp(m), v: sortValues(team, m), html: `<tr class="${["", "nonplayer", "former"][grp(m)]}${(b => b ? (b.kind === "season" ? " sban" : " mban") : "")(banOf(team, m))}${statSrc === "opl" && hasHd ? " hd" : ""}${art ? " agbg" : ""}"${art ? ` style="--agbg:url('${esc(art)}')"` : ""}>${head}${roleTd}${body}</tr>`};
   });
   // Sortierung: aktive immer zuerst; innerhalb nach gewählter Spalte, sonst nach Rollen-Tag
   const {k: sk, dir: sd} = playerSort;
   items.sort((a, b) => {
-    if(a.active !== b.active) return b.active - a.active;
+    if(a.g !== b.g) return a.g - b.g;
     if(sk){
       const va = a.v[sk], vb = b.v[sk];
       if(va == null && vb != null) return 1;
@@ -1847,8 +1857,9 @@ function renderTeam(team, mt){
     }
     return a.idx - b.idx;
   });
-  const sepRow = `<tr class="sep"><td colspan="${(statSrc === "opl" ? (hasHd ? 13 : 11) : 10) + (showRoles ? 1 : 0) - (past ? 2 : 0)}">${byOpl ? "Nicht aktiv – kein Ligaspiel in dieser Saison" : "Kein aktiver Spieler (Stand-In, Manager, Coach …)"}</td></tr>`;
-  const rows = items.map((it, i) => (!it.active && (i === 0 || items[i-1].active) ? sepRow : "") + it.html).join("");
+  const sepRow = g => `<tr class="sep${g === 2 ? " fsep" : ""}"><td colspan="${(statSrc === "opl" ? (hasHd ? 13 : 11) : 10) + (showRoles ? 1 : 0) - (past ? 2 : 0)}">${g === 2 ? "Ehemalig – diese Saison im Kader, nicht mehr bei OPL eingetragen"
+    : byOpl ? "Nicht aktiv – kein Ligaspiel in dieser Saison" : "Kein aktiver Spieler (Stand-In, Manager, Coach …)"}</td></tr>`;
+  const rows = items.map((it, i) => (it.g && it.g !== items[i-1]?.g ? sepRow(it.g) : "") + it.html).join("");
 
   const oldest = Math.min(...times.filter(Boolean)), newest = Math.max(...times.filter(Boolean));
   $("#detail").innerHTML = `
@@ -2253,9 +2264,15 @@ function memberKey(team, m){
   return agg ? agg.name.toLowerCase() : (m.riot_id || "").split("#")[0].toLowerCase() || (m.opl_name || "").toLowerCase();
 }
 function findMember(team, key){
-  return team.members.find(m => (m.riot_id || "").split("#")[0].toLowerCase() === key || (m.opl_name || "").toLowerCase() === key)
-    || team.members.find(m => memberKey(team, m) === key) || null;
+  const find = L => L.find(m => (m.riot_id || "").split("#")[0].toLowerCase() === key || (m.opl_name || "").toLowerCase() === key)
+    || L.find(m => memberKey(team, m) === key) || null;
+  return find(team.members) || find(formerOf(team));
 }
+// Ehemalige: standen diese Season im Kader (Kadervergleich zwischen zwei Datenständen), jetzt nicht mehr
+const formerOf = team => (team.former || []).map(m => ({...m, _former: true}));
+const formerShort = m => { const d = t => new Date(t * 1000).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"});
+  return m.to ? `jetzt bei ${esc(m.to[1])}` : `Abgang ${m.t - m.t0 > 36 * 3600 ? d(m.t0) + "–" : ""}${d(m.t)}`; };
+const formerText = m => `Abgang ${esc(newsPeriod(m))}${m.to ? ` · jetzt bei ${esc(m.to[1])}` : ""}`;
 async function openPlayerById(tid, key){
   const my = ++current;
   $("#detail").innerHTML = '<div class="empty"><span class="spin"></span> Lade Spieler…</div>';
@@ -2543,7 +2560,7 @@ function renderPlayer(team, mt, key){
     ${crumbs([{label: teamName, href: hashOf({l: league.id, t: String(team.id)})}, {label: name}])}
     <div class="phead${st?.card ? " hasbanner" : ""}"${st?.card ? ` style="--banner:url('img/va/card/${esc(st.card)}.webp')"` : ""}><span class="plogo"><img class="tlogo" src="${esc(BIGLOGO(mt?.logo))}" alt="" onerror="this.remove()">${topIc ? `<img class="plagb" src="${esc(topIc)}" alt="${esc(topAg)}" title="Meistgespielter Agent in der Liga: ${esc(topAg)}">` : ""}</span><div class="ptxt">
       <h2>${esc(name)}${m?.cc ? `<img class="flag" src="img/flag/${esc(m.cc)}.svg" alt="${esc(m.country || m.cc)}" title="${esc(m.country || m.cc)}" onerror="this.remove()">` : ""}${roleChip(agg)}${banHtml(banOf(team, m))}</h2>
-      <div class="pinfo">${m?.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)}">${esc(m.position)}</span>` : ""}<span class="tlink pi" data-team="${esc(team.id)}">${esc(teamName)}</span>${mt?.rank ? (z => `<span class="pi${z ? " pzone zn-" + esc(z.key) : ""}"${z ? ` title="${esc(z.label)}"` : ""}>Platz ${esc(mt.rank)}</span>`)(zoneOf(mt)) : ""}
+      <div class="pinfo">${m?._former ? `<span class="pos fm" title="${formerText(m)}">Ehemalig</span>` : ""}${m?.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)}">${esc(m.position)}</span>` : ""}<span class="tlink pi" data-team="${esc(team.id)}">${esc(teamName)}</span>${mt?.rank ? (z => `<span class="pi${z ? " pzone zn-" + esc(z.key) : ""}"${z ? ` title="${esc(z.label)}"` : ""}>Platz ${esc(mt.rank)}</span>`)(zoneOf(mt)) : ""}
         ${m?.riot_id && !full.season ? `<span class="pi">${esc(m.riot_id)}</span><a class="pi" href="https://tracker.gg/valorant/profile/riot/${encodeURIComponent(m.riot_id)}/overview" target="_blank" rel="noopener">tracker.gg ↗</a>` : ""}</div></div></div>
 
     ${isMyPlayer(team.id, key) ? myProfileHtml(team, agg, hp, hist, lr) : ""}

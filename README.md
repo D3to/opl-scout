@@ -85,6 +85,12 @@ neue/ausgeschiedene Teams, verlegte Matches und nachträglich geänderte Ergebni
 Eine leere Kaderseite gilt als Störung, nicht als Abgang. Der Rückblick bis zum 18.11.2026 stammt aus `config/news_seed.json`
 (ältere Kaderstände nur als OPL-Nummern) und wird nur beim allerersten Lauf gelesen; dort ist nur der Zeitraum bekannt.
 
+### Ehemalige Spieler
+
+`update_former` in `build.py` sammelt aus den Abgängen der News je Season, wer im Kader stand und nicht mehr bei OPL eingetragen ist (Cache-Schlüssel
+`former`). Die Teamseite zeigt sie orange unter den nicht aktiven Spielern; in den Ø-Rang zählen sie nicht. Abgänge vor dem 18.11.2026 sind nicht erfasst.
+Spieler, die nur in Spielberichten vorkommen, fehlen bewusst: Das sind auch umbenannte Accounts oder von OPL vertauschte Gegner.
+
 ### Suche
 
 `Strg+K` oder `/` sucht Teams, Spieler, Matches, Maps, Agents und Archiv-Teams. Der Index `data/search.json` wird erst beim Öffnen geladen.

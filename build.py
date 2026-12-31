@@ -2411,6 +2411,55 @@ def export_news(data, leagues, region, league_matches, bmatch):
     log(f"News: {len(news)} Meldungen")
 
 
+def update_former(season, news, snap, now=None):
+    """Ehemalige je Season festhalten, Cache-Schlüssel `former`: {Season: {since, teams: {Team: {OPL-Nutzer: {n, p, r, t, t0, to}}}}}.
+    Quelle sind nur die Abgänge aus dem Kadervergleich (News). Namen aus Spielberichten reichen nicht: dort stehen auch umbenannte
+    Accounts und von OPL vertauschte Gegner. Eigener Speicher, weil News nach NEWS_DAYS verfallen. Wer zurückkommt, fällt wieder raus."""
+    now = now or time.time()
+    old = core.cache.peek("former") or {}
+    cur = old.get(season) or {"since": now if old else 0, "teams": {}}   # neue Season: zählt nur, wer danach noch im Kader stand (t0)
+    rid = {_uid(k): core.cache.peek(k) for k in list(core.cache.data) if k.startswith("riot:")}
+    teams = {tid: dict(ps) for tid, ps in cur["teams"].items()}
+    for e in news:
+        if e["k"] == "leave" and e.get("u") and e["t0"] >= cur["since"]:
+            x = teams.setdefault(e["tm"], {}).get(e["u"]) or {}
+            if e["t"] > x.get("t", 0):     # Riot-ID vom Abgang behalten: darunter stehen die Spiele für dieses Team
+                teams[e["tm"]][e["u"]] = {"n": e["n"], "p": e.get("p") or "", "r": rid.get(e["u"]) or "",
+                                          "t": e["t"], "t0": e["t0"]}
+            if e.get("to"):
+                teams[e["tm"]][e["u"]]["to"] = e["to"]
+    for tid, ps in teams.items():
+        here = (snap["teams"].get(tid) or {}).get("m") or {}
+        for u in [u for u in ps if u in here]:
+            del ps[u]
+    core.cache.set("former", {**old, season: {**cur, "teams": {tid: ps for tid, ps in teams.items() if ps}}})
+    return teams
+
+
+def export_former(data, season, region, names):
+    """Hängt an die Teamdateien der laufenden Season `former`: wer im Kader stand und nicht mehr eingetragen ist (neueste zuerst).
+    Manager, Coach und Analyst nur, wenn sie gespielt haben. Rang = letzter bekannter Stand, wird nicht mehr aktualisiert."""
+    n, snap = 0, core.cache.peek("news_snap") or {"teams": {}}
+    for tid, ps in update_former(season, core.cache.peek("news") or [], snap).items():
+        f = data / f"team-{tid}.json"
+        if not ps or not f.exists():
+            continue
+        team, out = json.loads(f.read_text(encoding="utf-8")), []
+        played = {**((team.get("opl_wc") or {}).get("players") or {}), **((team.get("opl") or {}).get("players") or {})}
+        for u, x in sorted(ps.items(), key=lambda kv: (-kv[1]["t"], kv[1]["n"].lower())):
+            if x["p"] not in ("Player", "Captain", "Stand-In") and x["r"].split("#")[0].lower() not in played and x["n"].lower() not in played:
+                continue
+            st = core.cache.peek(stats_key(region, x["r"])) if x["r"] else None
+            if st:
+                team["stats"].setdefault(x["r"].lower(), st)
+            out.append({"opl_name": x["n"], "position": x["p"], "riot_id": x["r"], "t": x["t"], "t0": x["t0"],
+                        **({"to": [x["to"], names[x["to"]]]} if x.get("to") in names and u in ((snap["teams"].get(x["to"]) or {}).get("m") or {}) else {})})
+        if out:
+            n += len(out)
+            f.write_text(json.dumps({**team, "former": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log(f"Ehemalige Spieler: {n}")
+
+
 def export_search(data, meta_leagues, opl_by_team):
     """Kleiner Index für die globale Suche (wird erst beim Öffnen der Suche geladen): Teams, Spieler, Matches der aktuellen Season."""
     teams, players, matches = [], [], {}
@@ -2691,6 +2740,10 @@ def export(out, leagues, region, repo, ref, base_cfg, state=None):
         export_news(data, leagues, region, league_matches, bmatch)
     except Exception as e:   # News sind Beiwerk – der Export soll daran nicht scheitern
         log(f"News fehlgeschlagen: {e!r}")
+    try:
+        export_former(data, cur_season["key"], region, {t["id"]: t["name"] for lg in leagues for t in (standing(lg) or {}).get("teams", [])})
+    except Exception as e:
+        log(f"Ehemalige Spieler fehlgeschlagen: {e!r}")
 
     (data / "meta.json").write_text(json.dumps({
         "generated": time.time(),
