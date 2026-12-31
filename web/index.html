@@ -1786,9 +1786,8 @@ function renderTeam(team, mt){
   const roles = hasHd ? keyRoles(Object.values(team.opl.hd.players), team.opl.players) : null;
   const showRoles = !!(roles && (roles.op || roles.entry || roles.planter || roles.odin || roles.deaths));
   const items = members.map((m, idx) => {
-    const head = `<td class="c6"><div><span class="pname plink" data-key="${esc(memberKey(team, m))}" title="Spielerprofil öffnen">${esc(m.opl_name)}</span>${banHtml(banOf(team, m))} ${m.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)} ${m._former ? "fm" : act(m)?"":"np"}">${esc(m.position)}</span>` : ""}${roleChip(oplPlayer(team, m))}</div>${m._former ? `
-      <div class="sub" title="${formerText(m)}">${formerShort(m)}</div>` : ""}
-      <div class="sub psub">${m._ex || (past && !full.source) ? "" : m.riot_id ? esc(m.riot_id) : "keine Riot-ID hinterlegt"}${statSrc === "opl" && hasHd ? (h => h ? badgeCompact(h.cl, h.mk, h.cs) : "")(hdPlayer(team, oplPlayer(team, m)?.name)) : ""}</div></td>`;
+    const head = `<td class="c6"><div><span class="pname plink" data-key="${esc(memberKey(team, m))}" title="Spielerprofil öffnen">${esc(m.opl_name)}</span>${banHtml(banOf(team, m))} ${m.position && m.position !== "Player" ? `<span class="pos ${esc(m.position)} ${m._former ? "fm" : act(m)?"":"np"}">${esc(m.position)}</span>` : ""}${roleChip(oplPlayer(team, m))}</div>
+      <div class="sub psub">${m._former ? `<span title="${formerText(m)}${m._ex ? "" : ` · ${esc(m.riot_id)}`}">${formerShort(m)}</span>` : m._ex || (past && !full.source) ? "" : m.riot_id ? esc(m.riot_id) : "keine Riot-ID hinterlegt"}${statSrc === "opl" && hasHd ? (h => h ? badgeCompact(h.cl, h.mk, h.cs) : "")(hdPlayer(team, oplPlayer(team, m)?.name)) : ""}</div></td>`;
     const NC = statSrc === "opl" ? (hasHd ? 9 : 7) : 6;          // Anzahl Stat-Spalten je Quelle
     const ri = showRoles ? roleIcons(oplPlayer(team, m)?.name, roles) : "";
     const roleTd = showRoles ? `<td class="c rolecol" data-l="Rolle">${ri || '<span class="sub">–</span>'}</td>` : "";
@@ -2270,8 +2269,8 @@ function findMember(team, key){
 }
 // Ehemalige: standen diese Season im Kader (Kadervergleich zwischen zwei Datenständen), jetzt nicht mehr
 const formerOf = team => (team.former || []).map(m => ({...m, _former: true}));
-const formerShort = m => { const d = t => new Date(t * 1000).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"});
-  return m.to ? `jetzt bei ${esc(m.to[1])}` : `Abgang ${m.t - m.t0 > 36 * 3600 ? d(m.t0) + "–" : ""}${d(m.t)}`; };
+const formerShort = m => { const d = t => new Date(t * 1000).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"}), a = d(m.t0), b = d(m.t);   // „22.12.“; gleicher Monat: „22.–30.12.“
+  return m.to ? `jetzt bei ${esc(m.to[1])}` : `Abgang ${m.t - m.t0 > 36 * 3600 ? (a.slice(3) === b.slice(3) ? a.slice(0, 3) : a) + "–" : ""}${b}`; };
 const formerText = m => `Abgang ${esc(newsPeriod(m))}${m.to ? ` · jetzt bei ${esc(m.to[1])}` : ""}`;
 async function openPlayerById(tid, key){
   const my = ++current;
